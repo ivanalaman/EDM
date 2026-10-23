@@ -24,13 +24,17 @@ observeEvent(input$removerb, {
 
   aux_rem <- removable[removable$id %in% checked_banks('checkquestionr',removable$id),]
 
+  #force=TRUE é necessário no Windows: pastas sincronizadas pelo OneDrive ficam somente leitura
   unlink(aux_rem$path,
-   recursive = TRUE)
+   recursive = TRUE,
+   force = TRUE)
 
   #Checando se alguma pasta de país ficou vazia para deletá-la
   check1 <- unique(dirname(aux_rem$path))
   posrmd <- lengths(lapply(check1,list.files)) == 0
-  unlink(check1[posrmd],recursive=TRUE)
+  unlink(check1[posrmd],recursive=TRUE,force=TRUE)
+
+  notremoved <- aux_rem$path[dir.exists(aux_rem$path)]
 
   #O arquivo .who.txt só é apagado se o banco removido for o do próprio usuário
   who <- '../../aux_files/.who.txt'
@@ -41,6 +45,16 @@ observeEvent(input$removerb, {
 
   }
 
+  if(length(notremoved) > 0){
+   showModal(modalDialog(
+     title = "",
+     if(input$language == "br") paste("Não foi possível remover:",paste(normalizePath(notremoved),collapse=", "),". Verifique se a pasta está aberta em outro programa ou bloqueada pelo OneDrive.") else paste("Could not remove:",paste(normalizePath(notremoved),collapse=", "),". Check whether the folder is open in another program or locked by OneDrive."),
+     footer = tagList(
+      actionButton('closeremovebd',"Ok!")
+      ),
+     size='m'
+     ))
+  }else{
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
     uiOutput("merefreshapp"),
@@ -49,6 +63,7 @@ observeEvent(input$removerb, {
      ),
     size='m'
     ))
+  }
 
  })
 })
