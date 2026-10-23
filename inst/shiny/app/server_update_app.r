@@ -53,13 +53,13 @@ observeEvent(input$ok, {
 
   pathEDM <- find.package("EDM")#encontrando o diretório do EDM
   pathqbank <- file.path(pathEDM,"questionbank")#fazendo o caminho do banco de questões
-  pathwidgets <- file.path(pathEDM,"aux_files")#fazendo o caminho para os widgets com o intuito de garantir que o banco de questões do usuário seja reconhecido após a atualização
+  pathwidgets <- file.path(pathEDM,"aux_files")#fazendo o caminho para o .who.txt (último banco criado pelo usuário)
 
   #O backup vai para um diretório permanente (e não para o tempdir()), para que o banco de questões do usuário não se perca caso algo dê errado
   pathbackup <- file.path(Sys.getenv("HOME"),"EDM",paste0("backup_",format(Sys.time(),"%Y%m%d_%H%M%S")))
   dir.create(pathbackup,recursive=TRUE,showWarnings=FALSE)
   copysecure <- file.copy(from=pathqbank,to=pathbackup,recursive=TRUE)#copiando o banco de questões do usuário para um local seguro
-  copysecurewid <- file.copy(from=pathwidgets,to=pathbackup,recursive=TRUE)#copiando o widgets antigo do usuário para um local seguro
+  copysecurewid <- file.copy(from=pathwidgets,to=pathbackup,recursive=TRUE)#copiando os arquivos auxiliares do usuário para um local seguro
 
   if(!copysecure || !copysecurewid){
    showModal(modalDialog(
@@ -80,8 +80,7 @@ observeEvent(input$ok, {
      size='m'))
   }else{
 
-  file.copy(from=file.path(pathbackup,"questionbank"),to=pathEDM,recursive=TRUE)#copiando o banco de questões do usuário de volta para o pacote
-  file.copy(from=file.path(pathbackup,"aux_files","widgets"),to=file.path(pathEDM,"aux_files"),recursive=TRUE,overwrite=TRUE)#copiando o widgets do usuário de volta para o pacote
+  file.copy(from=file.path(pathbackup,"questionbank"),to=pathEDM,recursive=TRUE)#copiando o banco de questões do usuário (com os owner.txt) de volta para o pacote
   suppressWarnings(file.copy(from=file.path(pathbackup,"aux_files",".who.txt"),to=file.path(pathEDM,"aux_files")))#copiando o arquivo que grava a informação o último banco de dados que foi criado pelo usuário
 
   showModal(modalDialog(

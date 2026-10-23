@@ -2,7 +2,7 @@
 
   radioButtons('input.dirs',
    label = h4(tr("esbanqu")),
-   choices = eval(parse(text=listad())),
+   choices = setNames(as.list(tolower(dirs())),dirs()),
    selected = 'austria')
 
  }) 
@@ -16,28 +16,12 @@
 
  })
 
- listaa <- reactive({
-
-  aux_lista <- paste("'",
-   subdirs(),
-   "'='",
-   subdirs(),
-   "'",
-   sep='',
-   collapse=',')
-  lista <- paste('list(',
-   aux_lista,
-   ')',
-   sep='')
-  lista
- }) 
-
  output$discip2 <- renderUI({
 
   tagList(
    radioButtons('input.subdirs',
     label = h4(tr("esbdados")),
-    choices = eval(parse(text=listaa()))),
+    choices = subdirs()),
    textInput('yourdisci', 
     label= h4(tr("condisc")),
     value = 'calculo_I')
@@ -77,22 +61,6 @@
   req(subsubdirs) #protecao quando o objeto for NULL ou algo parecido
  })
 
- listaaa <- reactive({
-
-  aux_lista <- paste("'",
-   subsubdirs(),
-   "'='",
-   subsubdirs(),
-   "'",
-   sep='',
-   collapse=',')
-  lista <- paste('list(',
-   aux_lista,
-   ')',
-   sep='')
-  lista 
- }) 
-
  #+++++++++++++ Gerar assunto +++++++++++++++++++
 
  output$assunt <- renderUI({
@@ -100,7 +68,7 @@
   wellPanel(
    radioButtons('input.subsubdirs',
     label = h4(tr("esdisc")),
-    choices = eval(parse(text=listaaa()))),
+    choices = subsubdirs()),
    textInput('yourass', 
     label= h4(tr("conass")),
     value = 'probability') 

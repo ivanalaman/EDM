@@ -6,6 +6,10 @@ shinyServer(function(input,output,session){
  
  source("server_words.r",local = TRUE)$value
 
+ #+++++++++++++       Load the question banks from folders      +++++++++++++++#
+
+ source("server_banks.r",local = TRUE)$value
+
  #+++++++++++++            File to create the question          +++++++++++++++#
  
  source("server_create_question.r",local = TRUE)$value 
@@ -16,7 +20,7 @@ shinyServer(function(input,output,session){
 
  observe({
 
-  shinyjs::toggleState("gerarb", input$yourname!="Achim Zeileis" && input$text!="ACZ" && nchar(input$text)==3)
+  shinyjs::toggleState("gerarb", input$yourname!="Achim Zeileis" && toupper(input$text)!="ACZ" && grepl("^[A-Za-z0-9]{3}$",input$text))
 
  })
 
@@ -39,14 +43,6 @@ shinyServer(function(input,output,session){
  #+++++++++++++               Preparing the header              +++++++++++++++#            
 
  source("server_head_question.r",local = TRUE)$value
-
- #+++++++++++++              Load the question bank             +++++++++++++++#
-
- isolate({
-
-  source('../../aux_files/widgets/current/question_teacher.r',local = TRUE)
-
- })
 
  #+++++++++++++   Creating the final vector with the questions  +++++++++++++++#
  
@@ -97,11 +93,6 @@ shinyServer(function(input,output,session){
 
  source("server_update_app.r",local=TRUE)$value
 
- #+++++++++++++              Frame Exams Data Base             +++++++++++++++#
- output$framebd <- renderUI({
-  source('../../aux_files/widgets/current/widgets.r',local=TRUE)$value
- })
-
  observeEvent(input$closecreatebd,{
   session$reload()
  })
@@ -115,6 +106,10 @@ shinyServer(function(input,output,session){
  })
 
  observeEvent(input$closecreatecm,{
+ session$reload()
+ })
+
+ observeEvent(input$closecreatebdup,{
  session$reload()
  })
 

@@ -1,14 +1,3 @@
-mgsub <- function(pattern, replacement, x, ...) {
-  if (length(pattern)!=length(replacement)) {
-    stop("pattern and replacement do not have the same length.")
-  }
-  result <- x
-  for (i in 1:length(pattern)) {
-    result <- gsub(pattern[i], replacement[i], result, ...)
-  }
-  result
-}
-
 list.dirss <- function(path=".", pattern=NULL, all.dirs=FALSE,
                        full.names=FALSE, ignore.case=FALSE) {
   # use full.names=TRUE to pass to file.info
@@ -20,90 +9,71 @@ list.dirss <- function(path=".", pattern=NULL, all.dirs=FALSE,
     return(dirs)
   else
     return(basename(dirs))
-}   
-
-new_widget <- function(namefil, your_name,i=i){
-
-  if(i==1){
-  aux_widg <- file('../../aux_files/widgets/mirror/widgets_default.r','r+')
-  on.exit(close(aux_widg))
-  old_widg <- readLines(aux_widg)
-  old_widg1 <- append(old_widg,',',after=0)
-  new_widg1 <- gsub('acz',namefil,old_widg1)
-  new_widg2 <- gsub('Achim Zeileis',your_name,new_widg1)
-  cat(new_widg2,file='../../aux_files/widgets/temp/new_Widget.r',sep='\n')
- } else {
-  aux_widg <- file('../../aux_files/widgets/mirror/widgets_default.r','r+')
-  on.exit(close(aux_widg))
-  old_widg <- readLines(aux_widg)
-  old_widg1 <- append(old_widg,',',after=0)
-  pos <- 1 + length(old_widg1)*(i-1)#tamanho do bloco lido do próprio modelo
-  new_widg1 <- gsub('acz',namefil,old_widg1)
-  new_widg2 <- gsub('Achim Zeileis',your_name,new_widg1)
-
-  cur_widg <- file('../../aux_files/widgets/temp/new_Widget.r','r+')
-  on.exit(close(cur_widg))
-  old_widgc <- readLines(cur_widg)
-  next_widg <- append(old_widgc,new_widg2,after=pos+1)
-  cat(next_widg,file='../../aux_files/widgets/temp/new_Widget.r',sep='\n')
- }
 }
 
-new_questiont <- function(namefil, your_name, namedir, namecou,i=i){
+#++++++++++++++ Bancos de questões ++++++++++++++#
+# Os bancos são lidos diretamente das pastas questionbank/<país>/<SIGLA>.
+# O nome do professor fica no arquivo owner.txt dentro da pasta do banco.
 
-if(i==1){
-  aux_qt <- file('../../aux_files/widgets/mirror/question_teacher_default.r','r+')
-  on.exit(close(aux_qt))
-  old_qt <- readLines(aux_qt)
-  new_qt <- gsub('acz',namefil,old_qt)
-  new_qtt <- gsub('ACZ',namedir,new_qt)
-  new_qt1 <- gsub('Achim Zeileis',your_name,new_qtt)
-  new_qt11 <- gsub('austria',namecou,new_qt1) 
-  cat(new_qt11,file='../../aux_files/widgets/temp/new_questiont.r',sep='\n')
-}else{
-  aux_qt <- file('../../aux_files/widgets/mirror/question_teacher_default.r','r+')
-  on.exit(close(aux_qt))
-  old_qt <- readLines(aux_qt)
-  pos <- 1 + length(old_qt)*(i-1)#tamanho do bloco lido do próprio modelo (era 39 fixo)
-  new_qt <- gsub('acz',namefil,old_qt)
-  new_qtt <- gsub('ACZ',namedir,new_qt)
-  new_qt1 <- gsub('Achim Zeileis',your_name,new_qtt)
-  new_qt11 <- gsub('austria',namecou,new_qt1)
-  
-  cur_widgt <- file('../../aux_files/widgets/temp/new_questiont.r','r+')
-  on.exit(close(cur_widgt))
-  old_widgct <- readLines(cur_widgt)
-  next_widgt <- append(old_widgct,new_qt11,after=pos+1)
-  cat(next_widgt,file='../../aux_files/widgets/temp/new_questiont.r',sep='\n')
- }
-}                                              
+qbank_dir <- '../../questionbank'
 
-new_remove_widgets <- function(namefil, your_name,i=i){
-  
-  if(i==1){
-  aux_re <- file('../../aux_files/widgets/mirror/remove_widgets_default.r','r+')
-  on.exit(close(aux_re))  
-  old_re <- readLines(aux_re)
-  old_re1 <- append(old_re,',',after=0) 
-  new_re <- gsub('acz',namefil,old_re1)
-  new_re1 <- gsub('Achim Zeileis',your_name,new_re)
-  cat(new_re1,file='../../aux_files/widgets/temp/new_remove_widgets.r',sep='\n')
-  }else{
-   aux_re <- file('../../aux_files/widgets/mirror/remove_widgets_default.r','r+')
-   on.exit(close(aux_re))
-   old_re <- readLines(aux_re)
-   old_re1 <- append(old_re,',',after=0)
-   pos <- 1 + length(old_re1)*(i-1)#tamanho do bloco lido do próprio modelo
-   new_re <- gsub('acz',namefil,old_re1)
-   new_re1 <- gsub('Achim Zeileis',your_name,new_re)
-   
-   cur_re <- file('../../aux_files/widgets/temp/new_remove_widgets.r','r+')
-   on.exit(close(cur_re))
-   old_curre <- readLines(cur_re)
-   next_curre <- append(old_curre,new_re1,after=pos+1)
-   cat(next_curre,file='../../aux_files/widgets/temp/new_remove_widgets.r',sep='\n') 
-  }
+write_bank_owner <- function(path, name){
+  con <- file(file.path(path,'owner.txt'), encoding='UTF-8')
+  on.exit(close(con))
+  writeLines(name, con)
 }
 
+# Versões <= 1.1-1 guardavam o nome do professor apenas nos widgets gerados
+legacy_owners <- function(file='../../aux_files/widgets/current/widgets.r'){
+  if(!file.exists(file)) return(character(0))
+  txt <- paste(readLines(file, warn=FALSE, encoding='UTF-8'), collapse='\n')
+  m <- regmatches(txt, gregexpr("checkboxInput\\('checkquestion[a-z0-9]+',\\s*label='[^']*'", txt))[[1]]
+  setNames(sub(".*label='([^']*)'", "\\1", m),
+           toupper(sub("checkboxInput\\('checkquestion([a-z0-9]+)'.*", "\\1", m)))
+}
 
-load("../../aux_files/other/translation.bin") 
+list_banks <- function(path=qbank_dir){
+  paths <- unlist(lapply(list.dirss(path, full.names=TRUE), list.dirss, full.names=TRUE))
+  sigla <- basename(paths)
+  legacy <- legacy_owners()
+  owner <- vapply(seq_along(paths), function(i){
+    f <- file.path(paths[i],'owner.txt')
+    if(file.exists(f)){
+      name <- readLines(f, n=1, warn=FALSE, encoding='UTF-8')[1]
+      if(!is.na(name) && nchar(name) > 0) return(name)
+    }
+    if(sigla[i] %in% names(legacy)){
+      write_bank_owner(paths[i], legacy[[sigla[i]]])#migrando o nome para o owner.txt
+      return(legacy[[sigla[i]]])
+    }
+    sigla[i]
+  }, character(1))
+  data.frame(country = basename(dirname(paths)),
+             sigla   = sigla,
+             id      = tolower(sigla),
+             owner   = owner,
+             path    = paths,
+             stringsAsFactors = FALSE)
+}
+
+# Converte os arquivos para UTF-8 (antes repetido em server_final_questions.r e server_visualize_questions.r)
+to_utf8 <- function(que){
+  enc <- sapply(que,
+   function(x) readr::guess_encoding(x,n_max=1000)$encoding[1])
+
+  mapply(function(x,y) {
+   aux1 <- iconv(readLines(x),
+    from=y,
+    to="UTF-8")
+   aux2 <- file(x,
+    encoding="UTF-8")
+   writeLines(aux1,
+    aux2)
+   close(aux2)
+   },
+   que,
+   enc)
+  as.vector(que)
+}
+
+load("../../aux_files/other/translation.bin")
