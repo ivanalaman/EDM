@@ -9,7 +9,7 @@
 
  subdirs <- reactive({
 
-  subdirs <- list.dirss(paste('../../questionbank/',
+  subdirs <- list.dirss(paste(qbank_dir,'/',
     input$input.dirs,
     sep=''))
   subdirs
@@ -30,7 +30,7 @@
 
  observeEvent(input$gerard, {
 
-  auxdisc <- paste('../../questionbank/',
+  auxdisc <- paste(qbank_dir,'/',
    input$input.dirs,
    '/',
    input$input.subdirs,
@@ -53,7 +53,7 @@
 
  subsubdirs <- reactive({
 
-  subsubdirs <- list.dirss(paste('../../questionbank/',
+  subsubdirs <- list.dirss(paste(qbank_dir,'/',
     input$input.dirs, # country
     '/',
     input$input.subdirs,# peaple
@@ -80,7 +80,7 @@
  observeEvent(input$gerara, {
 
   output$alert_as <- renderUI({ sidebarPanel(print("OK!"))})   
-  auxass <- paste('../../questionbank/',
+  auxass <- paste(qbank_dir,'/',
    input$input.dirs,
    '/',
    input$input.subdirs,

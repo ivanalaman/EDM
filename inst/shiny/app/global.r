@@ -11,11 +11,34 @@ list.dirss <- function(path=".", pattern=NULL, all.dirs=FALSE,
     return(basename(dirs))
 }
 
+#++++++++++++++ Pasta de dados do usuário ++++++++++++++#
+# Bancos de questões, cabeçalhos e o .who.txt ficam fora da pasta do pacote,
+# para não se perderem ao reinstalar/atualizar o EDM.
+# Padrão: ~/EDM (mude com startEDM(dir=...) ou options(EDM.dir=...)).
+
+edm_dir <- normalizePath(getOption("EDM.dir", file.path(path.expand("~"),"EDM")),
+                         winslash='/', mustWork=FALSE)
+qbank_dir <- file.path(edm_dir,'questionbank')
+sup_dir <- file.path(edm_dir,'sup')
+who_file <- file.path(edm_dir,'.who.txt')
+
+# Na primeira execução copia o banco padrão e os cabeçalhos do pacote.
+# Nas versões <= 1.1-1 os bancos do usuário ficavam dentro do pacote: eles vêm junto.
+init_edm_dir <- function(){
+  dir.create(edm_dir, recursive=TRUE, showWarnings=FALSE)
+  if(!dir.exists(qbank_dir)) file.copy('../../questionbank', edm_dir, recursive=TRUE)
+  if(!dir.exists(sup_dir)) file.copy('../../sup', edm_dir, recursive=TRUE)
+  if(!file.exists(who_file)){
+    legacy_who <- c('../../aux_files/.who.txt', file.path(edm_dir,'aux_files','.who.txt'))
+    legacy_who <- legacy_who[file.exists(legacy_who)]
+    if(length(legacy_who) > 0) file.copy(legacy_who[1], who_file)
+  }
+}
+init_edm_dir()
+
 #++++++++++++++ Bancos de questões ++++++++++++++#
 # Os bancos são lidos diretamente das pastas questionbank/<país>/<SIGLA>.
 # O nome do professor fica no arquivo owner.txt dentro da pasta do banco.
-
-qbank_dir <- '../../questionbank'
 
 write_bank_owner <- function(path, name){
   con <- file(file.path(path,'owner.txt'), encoding='UTF-8')
@@ -23,9 +46,13 @@ write_bank_owner <- function(path, name){
   writeLines(name, con)
 }
 
-# Versões <= 1.1-1 guardavam o nome do professor apenas nos widgets gerados
-legacy_owners <- function(file='../../aux_files/widgets/current/widgets.r'){
-  if(!file.exists(file)) return(character(0))
+# Versões <= 1.1-1 guardavam o nome do professor apenas nos widgets gerados.
+# Procura no pacote e em ~/EDM/aux_files (caso o usuário tenha copiado a pasta aux_files antiga para lá)
+legacy_owners <- function(file=c('../../aux_files/widgets/current/widgets.r',
+                                 file.path(edm_dir,'aux_files','widgets','current','widgets.r'))){
+  file <- file[file.exists(file)]
+  if(length(file) == 0) return(character(0))
+  file <- file[1]
   txt <- paste(readLines(file, warn=FALSE, encoding='UTF-8'), collapse='\n')
   m <- regmatches(txt, gregexpr("checkboxInput\\('checkquestion[a-z0-9]+',\\s*label='[^']*'", txt))[[1]]
   setNames(sub(".*label='([^']*)'", "\\1", m),

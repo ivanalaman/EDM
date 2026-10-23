@@ -10,42 +10,42 @@ output$headexamsUI <- renderUI({
 observe({
 
  # + Nome da avaliação
- textaval <- file('../../sup/aval.tex',
+ textaval <- file(file.path(sup_dir,'aval.tex'),
   encoding='UTF-8')
  cat(input$textaval,
   file=textaval)
  close(textaval)
 
  # + Nome da unidade
- textunid <- file('../../sup/unid.tex',
+ textunid <- file(file.path(sup_dir,'unid.tex'),
   encoding='UTF-8')
  cat(input$textunid,
   file=textunid)
  close(textunid)
 
  # + Nome da disciplina
- textdisc <- file('../../sup/disc.tex',
+ textdisc <- file(file.path(sup_dir,'disc.tex'),
   encoding='UTF-8')
  cat(input$textdisc,
   file=textdisc)
  close(textdisc)
 
  # + Carga horária
- textcarg <- file('../../sup/carg.tex',
+ textcarg <- file(file.path(sup_dir,'carg.tex'),
   encoding='UTF-8')
  cat(input$textcarg,
   file=textcarg)
  close(textcarg)
 
  # + Período letivo
- textano <- file('../../sup/anol.tex',
+ textano <- file(file.path(sup_dir,'anol.tex'),
   encoding='UTF-8')
  cat(input$textanol,
   file=textano)
  close(textano)
 
  # + Nome
- textname <- file('../../sup/nome.tex',
+ textname <- file(file.path(sup_dir,'nome.tex'),
   encoding='UTF-8')
  cat(input$textname,
   file=textname)

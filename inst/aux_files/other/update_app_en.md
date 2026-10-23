@@ -1,1 +1,1 @@
-Make sure your app is up to date! Although the application will try to preserve its question bank, it is of utmost importance that it has a backup in another directory as suggested in the link https://github.com/ivanalaman/questionbankEDM.
+Make sure your app is up to date! Your question banks are kept in the EDM folder (by default, Documents/EDM), outside the package folder, and are not affected by the update. Even so, it is recommended to keep a backup in another directory as suggested in the link https://github.com/ivanalaman/questionbankEDM.

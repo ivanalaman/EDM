@@ -5,13 +5,6 @@ getid <- reactive({
     format(i, width=2)),sep='')
  })
 
-ostype <- reactive({
- 
- ifelse(.Platform$OS.type=="unix",
-  ost <- "/EDM",
-  ost <- "\\EDM")
-})
-
 #expdf <- eventReactive(input$downloadPDF,{
 observeEvent(input$downloadPDF,{ 
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
@@ -23,8 +16,8 @@ observeEvent(input$downloadPDF,{
     '../../template/solucao.tex'),
    header = list(ID=getid(),Date=Sys.Date()),
    name = c('av','av.gab'),
-   dir = paste(Sys.getenv('HOME'),'/EDM',sep=''),
-   inputs = file.path(sub('shiny/app','sup',getwd()),c("aval.tex",
+   dir = edm_dir,
+   inputs = file.path(sup_dir,c("aval.tex",
      "unid.tex",
      "disc.tex",
      "carg.tex",
@@ -42,7 +35,7 @@ observeEvent(input$downloadPDF,{
   }else{
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),' ',Sys.getenv("HOME"),ostype()),
+    paste0(tr("meresavedfiles"),' ',normalizePath(edm_dir)),
     footer = modalButton("OK!"),
     size='m'
     )) 
@@ -56,12 +49,12 @@ observeEvent(input$downloadXML,{
 
   exams2moodle(questions(),
    n = input$numquestion,
-   dir = paste(Sys.getenv('HOME'),'/EDM',sep=''), 
+   dir = edm_dir,
    encoding = "UTF-8")
 
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),Sys.getenv("HOME"),ostype()),
+    paste0(tr("meresavedfiles"),' ',normalizePath(edm_dir)),
     footer = modalButton("OK!"),
     size='m'
     )) 

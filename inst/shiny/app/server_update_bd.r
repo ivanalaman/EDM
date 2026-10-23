@@ -2,10 +2,7 @@ observeEvent(input$atubanco,{
   withProgress(message = tr("mgbase"), min=1,max=30, {
    Sys.sleep(1)
 
- whereEDM <- find.package('EDM')
- wheredata <- paste(whereEDM,
-  '/questionbank/',
-  sep="")
+ wheredata <- qbank_dir#pasta de dados do usuário (ver global.r)
 
  download.file("https://github.com/ivanalaman/questionbankEDM/archive/master.zip",
   destfile= paste(tempdir(),
@@ -43,13 +40,9 @@ observeEvent(input$atubanco,{
  tabinforlimpo2 <- apply(tabinforlimpo1,2,function(x)gsub("(\\s)*$","",x))
 
  ### condição: ou o usuário criou um banco de questões ou não!
- if(file.exists(paste(whereEDM,
-    '/aux_files/.who.txt',
-    sep=''))){
+ if(file.exists(who_file)){
 
-  who1 <- readLines(paste(whereEDM,
-    '/aux_files/.who.txt',
-    sep=''),warn=FALSE)
+  who1 <- readLines(who_file,warn=FALSE)
 
   #o banco do próprio usuário não é sobrescrito pela versão do repositório
   rmfileintemp <- paste0(tempdir(),'/questionbankEDM-master/questionbank/',

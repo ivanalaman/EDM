@@ -37,7 +37,7 @@ observeEvent(input$removerb, {
   notremoved <- aux_rem$path[dir.exists(aux_rem$path)]
 
   #O arquivo .who.txt só é apagado se o banco removido for o do próprio usuário
-  who <- '../../aux_files/.who.txt'
+  who <- who_file
   if(file.exists(who) &&
      readLines(who,n=1,warn=FALSE) %in% paste(aux_rem$country,aux_rem$sigla,sep='/')){
 

@@ -79,6 +79,17 @@ Then, run the following commands:
 
 > R CMD INSTALL EDM_X.X-X.tar.gz
 
+### Updating from version 1.1-1 or earlier
+Up to version 1.1-1 the question banks were stored inside the package folder, and reinstalling the package erases them. **Before** installing the new version, copy them to the **EDM** folder by running in the R console:
+
+```{r}
+old <- find.package("EDM")
+dir.create("~/EDM", showWarnings = FALSE)
+file.copy(file.path(old, c("questionbank", "aux_files")), path.expand("~/EDM"), recursive = TRUE)
+```
+
+After that, install the new version as shown above. The next time the app starts, it will find your banks and the teachers' names.
+
 ## Using the EDM package
 Open the [R](https://www.r-project.org/) program and enter the following commands on the console:
 
@@ -253,11 +264,13 @@ The following figure shows the elaboration of a text-type question with a figure
 
 
 ## Saving the questions in the correct directory
-After elaborating a question, the file must be saved in the correct directory so that the application can find such files. Let's assume you created your question bank (IBA for example), your subject (estatistica_basica) and a subject (introduction). Assuming that the question is of an objective and easy level, then the file "minhaquestao.Rnw" should be saved in the directory:
+After elaborating a question, the file must be saved in the correct directory so that the application can find such files. The question banks are kept in the **questionbank** folder inside the **EDM** folder (the same folder where the exams are saved), outside the package folder, so they are not affected when EDM is reinstalled or updated. Let's assume you created your question bank (IBA for example), your subject (estatistica_basica) and a subject (introduction). Assuming that the question is of an objective and easy level, then the file "minhaquestao.Rnw" should be saved in the directory:
 
 * In the case of Windows
-    * C:\\users\\ivan\\Documents\\R\\win-library\\4.0\\EDM\\questionbank\\brazil\\IBA\\estatistica_basica\\introduction\\objective\\facil\\minhaquestao.Rnw
+    * C:\\Users\\ivan\\Documents\\EDM\\questionbank\\brazil\\IBA\\estatistica_basica\\introduction\\objective\\facil\\minhaquestao.Rnw
 * In the case of Linux
-    * /home/ivan/R/x86_64-pc-linux-gnu-library/4.0/EDM/questionbank/brazil/IBA/estatistica_basica/introducao/objetiva/facil/minhaquestao.Rnw
+    * /home/ivan/EDM/questionbank/brazil/IBA/estatistica_basica/introducao/objetiva/facil/minhaquestao.Rnw
+
+If you prefer another folder, start the app with `startEDM(dir = "path/to/folder")`.
 
 Don't forget to name the files properly. See the topic [Standardizing file names](https://github.com/ivanalaman/questionbankEDM#Standardizing-file-names).

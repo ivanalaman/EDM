@@ -51,44 +51,23 @@ observeEvent(input$ok, {
   pathlibraries <- .libPaths()[1]
   setwd(pathlibraries)#Este comando foi necessário, pois ao atualizar o app o diretório do pacote é substituído, gerando um erro do tipo getwd() failed: No such file or directory.
 
-  pathEDM <- find.package("EDM")#encontrando o diretório do EDM
-  pathqbank <- file.path(pathEDM,"questionbank")#fazendo o caminho do banco de questões
-  pathwidgets <- file.path(pathEDM,"aux_files")#fazendo o caminho para o .who.txt (último banco criado pelo usuário)
-
-  #O backup vai para um diretório permanente (e não para o tempdir()), para que o banco de questões do usuário não se perca caso algo dê errado
-  pathbackup <- file.path(Sys.getenv("HOME"),"EDM",paste0("backup_",format(Sys.time(),"%Y%m%d_%H%M%S")))
-  dir.create(pathbackup,recursive=TRUE,showWarnings=FALSE)
-  copysecure <- file.copy(from=pathqbank,to=pathbackup,recursive=TRUE)#copiando o banco de questões do usuário para um local seguro
-  copysecurewid <- file.copy(from=pathwidgets,to=pathbackup,recursive=TRUE)#copiando os arquivos auxiliares do usuário para um local seguro
-
-  if(!copysecure || !copysecurewid){
-   showModal(modalDialog(
-     title = "",
-     if(input$language == "br") paste("Não foi possível fazer o backup do banco de questões em",pathbackup,". A atualização foi cancelada.") else paste("Could not back up the question bank to",pathbackup,". The update was cancelled."),
-     footer = modalButton("OK!"),
-     size='m'))
-  }else{
-
+  #Os bancos de questões ficam em edm_dir (fora do pacote), então a reinstalação não os afeta.
   #O pacote não é removido antes: se a instalação falhar, o R mantém a versão antiga
   res <- try(remotes::install_github("ivanalaman/EDM",upgrade="never",force=TRUE),silent=TRUE) #instalando nova versão!
 
   if(inherits(res,"try-error")){
    showModal(modalDialog(
      title = "",
-     if(input$language == "br") paste0("A atualização falhou: ",attr(res,"condition")$message,". Seu banco de questões não foi alterado; há um backup em ",pathbackup,".") else paste0("The update failed: ",attr(res,"condition")$message,". Your question bank was not changed; there is a backup in ",pathbackup,"."),
+     if(input$language == "br") paste0("A atualização falhou: ",attr(res,"condition")$message,". Seus bancos de questões em ",edm_dir," não foram alterados.") else paste0("The update failed: ",attr(res,"condition")$message,". Your question banks in ",edm_dir," were not changed."),
      footer = modalButton("OK!"),
      size='m'))
   }else{
-
-  file.copy(from=file.path(pathbackup,"questionbank"),to=pathEDM,recursive=TRUE)#copiando o banco de questões do usuário (com os owner.txt) de volta para o pacote
-  suppressWarnings(file.copy(from=file.path(pathbackup,"aux_files",".who.txt"),to=file.path(pathEDM,"aux_files")))#copiando o arquivo que grava a informação o último banco de dados que foi criado pelo usuário
 
   showModal(modalDialog(
     title = "",
     tr("mreiniciar"),
     footer = actionButton("closeupdateapp","OK!"),
     size='m'))
-  }
   }
  })
 })

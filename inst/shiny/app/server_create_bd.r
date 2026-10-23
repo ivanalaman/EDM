@@ -1,13 +1,13 @@
 dirs <- reactive({
 
- dirs <- list.dirss('../../questionbank')
+ dirs <- list.dirss(qbank_dir)
  dirs
 
 })
 
 sdirs <- reactive({
 
- sdr <- list.dirss(list.dirss('../../questionbank',
+ sdr <- list.dirss(list.dirss(qbank_dir,
    full.names=TRUE))
  sdr
 
@@ -44,7 +44,7 @@ observeEvent(input$gerarb, {
    Sys.sleep(1)
 
    #a pasta do banco é sempre criada com a sigla em maiúsculas
-   pathbank <- paste('../../questionbank/',
+   pathbank <- paste(qbank_dir,'/',
     input$countries,
     '/',
     namedir,
@@ -102,7 +102,7 @@ observeEvent(input$gerarb, {
      '/',
      namedir,
      sep=''),
-    file='../../aux_files/.who.txt',
+    file=who_file,
     sep='\n')
 
    showModal(modalDialog(
