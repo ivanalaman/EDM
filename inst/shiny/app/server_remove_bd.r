@@ -30,7 +30,7 @@ observeEvent(input$removerb, {
 
   aux_grepp <- siglasr[aux_siglas1r]
 
-  aux_grepp1 <-  aux_rem11[names(aux_rem11)==toupper(aux_grepp)]
+  aux_grepp1 <-  aux_rem11[names(aux_rem11) %in% toupper(aux_grepp)]
 
   unlink(aux_grepp1,
    recursive = TRUE)
@@ -60,7 +60,7 @@ observeEvent(input$removerb, {
 
    aux <- aux_ch2[aux_ch2==0]
 
-   aux1 <- aux_ch[names(aux_ch)==names(aux)]
+   aux1 <- aux_ch[names(aux_ch) %in% names(aux)]
 
    unlink(aux1,
     recursive = TRUE)
