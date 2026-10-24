@@ -1,248 +1,205 @@
-#++++++++++++++ Questão do tipo dissertativa texto +++++++++++++++#
+#++++++++++++++ Funções comuns aos tipos de questão +++++++++++++++#
+
+# texto curto que não está no translation.bin
+trl <- function(br, en) if(identical(input$language, "br")) br else en
+
+or_default <- function(x, default) if(is.null(x)) default else x
+
+# Valor atual de um campo de texto, preservado quando a interface é redesenhada (botões "+"/lixeira, idioma).
+# Se o campo ainda tem o texto de exemplo (em qualquer idioma), usa o exemplo no idioma atual.
+keep <- function(id, key = NULL, default = ""){
+ v <- isolate(input[[id]])
+ examples <- if(is.null(key)) default else c(translation[[key]]$br, translation[[key]]$en)
+ if(is.null(v) || v %in% examples) { if(is.null(key)) default else tr(key) } else v
+}
+keepv <- function(id, default) or_default(isolate(input[[id]]), default)
+
+# Código R que recria x: o deparse trata aspas e barras invertidas (ex.: $\mu$)
+rcode <- function(x) paste(deparse(x, width.cutoff = 500L), collapse = "\n")
+
+fig_tex <- function(flag, path){
+ if(!identical(as.character(flag), "1")) return("")
+ paste0('\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{', gsub("\\", "/", path, fixed = TRUE), '}\n\\end{figure}')
+}
+
+# Lista de alternativas escrita por um bloco R (results=tex) com o answerlist() do exams.
+# Não usar \Sexpr{questions[i]}: o Sweave remove as barras invertidas do resultado (\mu vira mu).
+tex_answerlist <- function(code) paste0('\n<<echo=FALSE, results=tex>>=\nanswerlist(', code, ')\n@\n')
+
+rnw_chunk <- function(questions, solutions, shuffle = TRUE){
+ paste0('<<echo=FALSE,results=hide>>=\nquestions <- ', rcode(questions),
+  '\nsolutions <- ', rcode(solutions),
+  if(shuffle) '\no <- sample(seq_along(questions))\nquestions <- questions[o]\nsolutions <- solutions[o]' else '',
+  '\n@\n')
+}
+
+rnw <- function(question, solution, meta, chunk = ''){
+ paste0(chunk,
+  '\n\\begin{question}\n', question, '\n\\end{question}\n',
+  '\n\\begin{solution}\n', solution, '\n\\end{solution}\n',
+  '\n%% META-INFORMATION\n', paste0('%% ', meta, collapse = '\n'), '\n')
+}
+
+values <- function(prefix, n, default = "") vapply(seq_len(n), function(i) as.character(or_default(input[[paste0(prefix, i)]], default)), character(1))
+checks <- function(prefix, n) vapply(seq_len(n), function(i) isTRUE(input[[paste0(prefix, i)]]), logical(1))
+nums <- function(prefix, n) vapply(seq_len(n), function(i) as.numeric(or_default(input[[paste0(prefix, i)]], NA)), numeric(1))
+
+# Linha "alternativa | resposta"
+alt_row <- function(id, value, answer){
+ fluidRow(
+  column(8, textInput(id, NULL, value, width = '100%')),
+  column(4, answer)
+ )
+}
+
+check_fig <- function(flag, path){
+ if(identical(as.character(flag), "1") && !nzchar(trimws(or_default(path, ""))))
+  trl("Informe o caminho da figura.", "Enter the path of the figure.")
+}
+check_filled <- function(x, what){
+ if(any(!nzchar(trimws(x)))) trl(paste0("Preencha todas as ", what, "."), paste0("Fill in all ", what, "."))
+}
+
+# Habilita o botão de download só quando a questão é válida; mostra o motivo abaixo dele
+validated_download <- function(id, problems, capture){
+ observe(shinyjs::toggleState(id, length(problems()) == 0))
+ output[[paste0("msg_", id)]] <- renderUI({
+  p <- problems()
+  if(length(p) > 0) helpText(style = "color:#a94442", HTML(paste(p, collapse = "<br>")))
+ })
+ output[[id]] <- downloadHandler(
+  filename = function() "myfile.Rnw",
+  content = function(file) {
+   con <- file(file, encoding = "UTF-8")
+   on.exit(close(con))
+   writeLines(capture(), con)
+  }
+ )
+}
 
 bsimm <- reactive({
-     res <- list('sim' = 1, 'nao' = 2)
-         names(res) <- c(tr('bsim'),tr('bnao'))
-         res
+ res <- list('sim' = 1, 'nao' = 2)
+ names(res) <- c(tr('bsim'),tr('bnao'))
+ res
 })
+
+fig_radio <- function(id, label){
+ radioButtons(id,
+  label = h4(uiOutput(label)),
+  choices = bsimm(),
+  selected = keepv(id, 2))
+}
+
+#++++++++++++++ Questão do tipo dissertativa texto +++++++++++++++#
 
 output$textAtextoUI <- renderUI({
  textAreaInput("titlequestiontext",
   label=h4(uiOutput("tquestaoaa")),
   width="300px",
   height="30px",
-  value = tr("questexto"))
+  value = keep("titlequestiontext", "questexto"))
 })
 
 output$textAtextorespUI <- renderUI({
  textAreaInput("solutionqtext",
   label=h4(uiOutput("tquestaoas")),
   width="300px",
-  value = tr("resptexto"))
+  value = keep("solutionqtext", "resptexto"))
 })
 
-output$radiotextUI <- renderUI({
- radioButtons("figtext",
-  label = h4(uiOutput("tfigura")),
-  choices = bsimm(), 
-  selected = 2)
-})
+output$radiotextUI <- renderUI(fig_radio("figtext", "tfigura"))
 
 captureqtext <- reactive({
-
- if(input$figtext == 1){
-  paste('<<echo=FALSE,results=hide>>= 
-   \n@ 
-  \n\\begin{question}\n',
-  input$titlequestiontext,
-  '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqtext,'}\n\\end{figure}\n\\end{question}
-  \n\n\\begin{solution} \n',
-  input$solutionqtext,
-  '\n\\end{solution}
-  \n%% META-INFORMATION\n%% \\extype{string}\n%% \\exsolution{"Aberta"}',
-  sep='')
-
- } else {
-  paste('<<echo=FALSE,results=hide>>= 
-   \n@ 
-  \n\\begin{question}\n',
-  input$titlequestiontext,
-  '\n\\end{question}
-  \n\n\\begin{solution} \n',
-  input$solutionqtext,
-  '\n\\end{solution}
-  \n%% META-INFORMATION\n%% \\extype{string}\n%% \\exsolution{"Aberta"}',
-  sep='')
-
- }
+ rnw(question = paste0(input$titlequestiontext, fig_tex(input$figtext, input$figureqtext)),
+  solution = input$solutionqtext,
+  meta = c('\\extype{string}', '\\exsolution{"Aberta"}'))
 })
 
-output$download_qtext <- downloadHandler(
- filename = function(){
-  "myfile.Rnw"
- },
- content = function(file) {
-  write(captureqtext(),file) 
- }
-)
+validated_download("download_qtext",
+ reactive(c(check_fig(input$figtext, input$figureqtext))),
+ captureqtext)
 
 #++++++++++++++ Questão do tipo dissertativa numérica +++++++++++++++#
+
 output$textAnumUI <- renderUI({
  textAreaInput("titlequestionnum",
   label=h4(uiOutput("tquestaoaa1")),
   width="300px",
   height="100px",
-  value = tr("quesnum"))
+  value = keep("titlequestionnum", "quesnum"))
 })
 
 output$textAnumrespUI <- renderUI({
  textAreaInput("resolutionqnum",
   label=h4(uiOutput("tquestaoas1")),
-  value = tr("resolnum"))
+  value = keep("resolutionqnum", "resolnum"))
 })
 
-output$radionumUI <- renderUI({radioButtons("fignum",
- label = h4(uiOutput("tfigura1")),
- choices = bsimm(), 
- selected = 2)
-  })
+output$radionumUI <- renderUI(fig_radio("fignum", "tfigura1"))
 
 captureqnum <- reactive({
+ rnw(question = paste0(input$titlequestionnum, fig_tex(input$fignum, input$figureqnum)),
+  solution = input$resolutionqnum,
+  meta = c('\\extype{num}',
+   paste0('\\exsolution{', input$solutionqnum, '}'),
+   paste0('\\extol{', input$tolqnum, '}')))
+})
 
- if(input$fignum == 1){
-  paste('<<echo=FALSE,results=hide>>= 
-   \n@ 
-  \n\\begin{question}\n',
-  input$titlequestionnum,
-  '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqnum,'}\n\\end{figure}\n\\end{question}
-  \n\n\\begin{solution} \n',
-  input$resolutionqnum,
-  '\n\\end{solution}
-  \n%% META-INFORMATION\n%% \\extype{num}\n%% \\exsolution{',
-  input$solutionqnum,
-  '}\n%% \\extol{',
-  input$tolqnum,
-  '}',
-  sep='')
-  } else {
-   paste('<<echo=FALSE,results=hide>>= 
-    \n@ 
-   \n\\begin{question}\n',
-   input$titlequestionnum,
-   '\n\\end{question}
-   \n\n\\begin{solution} \n',
-   input$resolutionqnum,
-   '\n\\end{solution}
-   \n%% META-INFORMATION\n%% \\extype{num}\n%% \\exsolution{',
-   input$solutionqnum,
-   '}\n%% \\extol{',
-   input$tolqnum,
-   '}',
-   sep='')
-   }
-  })
-
-output$download_qnum <- downloadHandler(
- filename = function(){
-  "myfile.Rnw"
- },
- content = function(file) {
-  write(captureqnum(),file) 
- }
-)
+validated_download("download_qnum",
+ reactive(c(check_fig(input$fignum, input$figureqnum),
+  if(is.na(or_default(input$solutionqnum, NA)) || is.na(or_default(input$tolqnum, NA)))
+   trl("Informe a resposta e a tolerância.", "Enter the answer and the tolerance."))),
+ captureqnum)
 
 #+++++++++ Questão do tipo única escolha +++++++++++++#
+
+nunica <- 5
+
 output$textAunicaUI <- renderUI({
- textAreaInput("titlequestionunic", 
+ textAreaInput("titlequestionunic",
   label=h4(uiOutput("tquestaoaa2")),
   width="300px",
   height="100px",
-  value = tr("quesunica"))
+  value = keep("titlequestionunic", "quesunica"))
 })
 
 output$altunicaUI <- renderUI({
- tagList(
-  textInput("altuea",label="",value=tr("alta")),
-  textInput("altueb",label="",value=tr("altb")),
-  textInput("altuec",label="",value=tr("altc")),
-  textInput("altued",label="",value=tr("altd")),
-  textInput("altuee",label="",value=tr("alte"))
- )
+ keys <- c("alta","altb","altc","altd","alte")
+ lapply(seq_len(nunica), function(i){
+  alt_row(paste0("alt_unica_", i),
+   keep(paste0("alt_unica_", i), keys[i]),
+   checkboxInput(paste0("ans_unica_", i), trl("correta", "correct"), keepv(paste0("ans_unica_", i), i == 2)))
+ })
 })
 
-output$radiounicaUI <- renderUI({
- radioButtons("figuni",
-  label = h4(uiOutput("tfigura2")),
-  choices = bsimm(), 
-  selected = 2)
-})
+output$radiounicaUI <- renderUI(fig_radio("figuni", "tfigura2"))
 
 capturequnica <- reactive({
-
- if(input$figuni == 1){
-  paste('<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL\nquestions[1] <- "',
-   input$altuea,
-   '"\nsolutions[1] <-',
-   input$altuearesp,
-   '\nquestions[2] <- "',
-   input$altueb,
-   '"\nsolutions[2] <-',
-   input$altuebresp,
-   '\nquestions[3] <- "',
-   input$altuec,
-   '"\nsolutions[3] <- ',
-   input$altuecresp,
-   '\nquestions[4] <- "',
-   input$altued,
-   '"\nsolutions[4] <- ',
-   input$altuedresp,
-   '\nquestions[5] <- "',
-   input$altuee,
-   '"\nsolutions[5] <- ',
-   input$altueeresp,  
-   '\no <- sample(1:5)\nquestions <- questions[o]\nsolutions <- solutions[o]\n@ 
-
-   \n\\begin{question}\n',
-   input$titlequestionunic,
-   '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figurequnic,'}\n\\end{figure}\n\n\\begin{answerlist}\n\\item \\Sexpr{questions[1]}\n\\item \\Sexpr{questions[2]}\n\\item \\Sexpr{questions[3]}\n\\item \\Sexpr{questions[4]}\n\\item \\Sexpr{questions[5]}\n\\end{answerlist}\n\\end{question}\n\n\\begin{solution}\n\\begin{answerlist}\n\\item \\Sexpr{mchoice2text(solutions[1])}\n\\item \\Sexpr{mchoice2text(solutions[2])}\n\\item \\Sexpr{mchoice2text(solutions[3])}\n\\item \\Sexpr{mchoice2text(solutions[4])}\n\\item \\Sexpr{mchoice2text(solutions[5])}\n\\end{answerlist}\n\\end{solution}
-   \n\n%% META-INFORMATION\n%% \\extype{schoice}\n%% \\exsolution{\\Sexpr{mchoice2string(solutions,single=TRUE)}}',
-   sep='')
- } else {
-  paste('<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL\nquestions[1] <- "',
-   input$altuea,
-   '"\nsolutions[1] <-',
-   input$altuearesp,
-   '\nquestions[2] <- "',
-   input$altueb,
-   '"\nsolutions[2] <-',
-   input$altuebresp,
-   '\nquestions[3] <- "',
-   input$altuec,
-   '"\nsolutions[3] <- ',
-   input$altuecresp,
-   '\nquestions[4] <- "',
-   input$altued,
-   '"\nsolutions[4] <- ',
-   input$altuedresp,
-   '\nquestions[5] <- "',
-   input$altuee,
-   '"\nsolutions[5] <- ',
-   input$altueeresp,  
-   '\no <- sample(1:5)\nquestions <- questions[o]\nsolutions <- solutions[o]\n@ 
-
-   \n\\begin{question}\n',
-   input$titlequestionunic,
-   '\n\n\\begin{answerlist}\n\\item \\Sexpr{questions[1]}\n\\item \\Sexpr{questions[2]}\n\\item \\Sexpr{questions[3]}\n\\item \\Sexpr{questions[4]}\n\\item \\Sexpr{questions[5]}\n\\end{answerlist}\n\\end{question}
-   \n\n\\begin{solution}\n\\begin{answerlist}\n\\item \\Sexpr{mchoice2text(solutions[1])}\n\\item \\Sexpr{mchoice2text(solutions[2])}\n\\item \\Sexpr{mchoice2text(solutions[3])}\n\\item \\Sexpr{mchoice2text(solutions[4])}\n\\item \\Sexpr{mchoice2text(solutions[5])}\n\\end{answerlist}\n\\end{solution}
-   \n\n%% META-INFORMATION\n%% \\extype{schoice}\n%% \\exsolution{\\Sexpr{mchoice2string(solutions,single=TRUE)}}',
-   sep='')
- }
+ rnw(chunk = rnw_chunk(values("alt_unica_", nunica), checks("ans_unica_", nunica)),
+  question = paste0(input$titlequestionunic, fig_tex(input$figuni, input$figurequnic),
+   '\n', tex_answerlist('questions')),
+  solution = tex_answerlist('mchoice2text(solutions)'),
+  meta = c('\\extype{schoice}', '\\exsolution{\\Sexpr{mchoice2string(solutions, single = TRUE)}}'))
 })
 
-output$download_qunica <- downloadHandler(
- filename = function(){
-  "myfile.Rnw"
- },
- content = function(file) {
-  write(capturequnica(),file) 
- }
-)
+validated_download("download_qunica",
+ reactive(c(check_fig(input$figuni, input$figurequnic),
+  check_filled(values("alt_unica_", nunica), trl("alternativas", "alternatives")),
+  if(sum(checks("ans_unica_", nunica)) != 1)
+   trl("Marque exatamente uma alternativa correta.", "Mark exactly one correct alternative."))),
+ capturequnica)
 
 #+++++++++ Questão do tipo múltipla escolha ++++++++++#
+
 output$textAmultUI <- renderUI({
- textAreaInput("titlequestionmult", 
+ textAreaInput("titlequestionmult",
   label=h4(uiOutput("tquestaoaa3")),
   width="300px",
   height="100px",
-  value = tr("quesmult"))
+  value = keep("titlequestionmult", "quesmult"))
 })
 
-output$radiomultiUI <- renderUI({
- radioButtons("figmul",
-  label = h4(uiOutput("tfigura3")),
-  choices = bsimm(), 
-  selected = 2)
-})
+output$radiomultiUI <- renderUI(fig_radio("figmul", "tfigura3"))
 
 countermesc <- reactiveValues(n = 3)
 
@@ -252,604 +209,144 @@ observeEvent(input$rm_btnqm, {
 })
 
 output$qmultipleUI <- renderUI({
- n <- countermesc$n 
-
- if(n > 3){
-  lapply(seq_len(n), function(i) {
-   tagList(
-   tags$style(type="text/css",paste0("#altmue1{margin-top:0px} #altmue2{margin-top:-30px} #altmue3{margin-top:-30px} #altmue",i,"{margin-top:-30px}")),
-   textInput(inputId = paste0("altmue",i),
-    label="",
-    width="110px",
-    value=paste0(letters[i],")Escreva o texto aqui!"))
-   )
-  })
- }else{
-  tagList(
-   tags$style(type="text/css",paste0("#altmue1{margin-top:0px} #altmue2{margin-top:-30px} #altmue3{margin-top:-30px}")),
-   textInput(inputId = "altmue1",
-    label="",
-    width="110px",
-    value=tr("altmulta")),
-   textInput(inputId = "altmue2",
-    label="",
-    width="110px",
-    value=tr("altmultb")),
-   textInput(inputId = "altmue3",
-    label="",
-    width="110px",
-    value=tr("altmultc"))
-  )
- }
-})
-
-output$qmultiplerespUI <- renderUI({
- n <- countermesc$n 
-
- if(n > 3){
-  lapply(seq_len(n), function(i) {
-   tagList(
-   tags$style(type="text/css",paste0("#altmuearesp1{margin-top:0px} #altmuearesp2{margin-top:-30px} #altmuearesp3{margin-top:-30px} #altmuearesp",i,"{margin-top:-30px}")),
-   textInput(inputId = paste0("altmuearesp",i),
-    label="",
-    width="110px",
-    value="FALSE")
-   )
-  })
- }else{
-  tagList(
-   tags$style(type="text/css",paste0("#altmuearesp1{margin-top:0px} #altmuearesp2{margin-top:-30px} #altmuearesp3{margin-top:-30px}")),
-   textInput(inputId = "altmuearesp1",
-    label="",
-    width="110px",
-    value="FALSE"),
-   textInput(inputId = "altmuearesp2",
-    label="",
-    width="110px",
-    value="TRUE"),
-   textInput(inputId = "altmuearesp3",
-    label="",
-    width="110px",
-    value="TRUE")
-  )
- }
+ keys <- c("altmulta","altmultb","altmultc")
+ lapply(seq_len(countermesc$n), function(i){
+  alt_row(paste0("alt_mult_", i),
+   if(i <= 3) keep(paste0("alt_mult_", i), keys[i]) else keep(paste0("alt_mult_", i)),
+   checkboxInput(paste0("ans_mult_", i), trl("correta", "correct"), keepv(paste0("ans_mult_", i), i %in% 2:3)))
+ })
 })
 
 captureqmesc <- reactive({
  n <- countermesc$n
-
- if(n > 3){
-
-  ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-  meio <- NULL
-  for(i in 1:n){
-   meio[i] <- paste0("\nquestions[",i,"] <- '",
-    input[[paste0("altmue", i)]],
-    "' \nsolutions[",
-    i,
-    "] <- ",
-    input[[paste0("altmuearesp",i)]])
-  }
-
-  meio2 <- paste0(meio,collapse='')
-
-  fim <- paste0('\no <- sample(1:',n,')\nquestions <- questions[o]\nsolutions <- solutions[o]\n@')
-
-  chunk <- paste0(ini,meio2,fim,collapse='')
-
-  if(input$figmul == 1){
-   meioques <- paste0('\n\n\\begin{question}\n',
-    input$titlequestionmult, 
-    '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqmul,'}\n\\end{figure}
-    \n\n\\begin{answerlist}')
-  }else{
-   meioques <- paste0('\n\n\\begin{question}\n',
-    input$titlequestionmult, 
-    '\n\n\\begin{answerlist}')
-  } 
-
-  meioquesans <- paste0(paste0('\n\\item \\Sexpr{questions[',1:n,']}'),collapse='')
-
-  meioans <- '\n\\end{answerlist}\n\\end{question}  
-  \n\\begin{solution} 
-  \n\\begin{answerlist}'
-
-  meioanssol <- paste0(paste0('\n\\item \\Sexpr{mchoice2text(solutions[',1:n,'])}'),collapse='')
-
-  fim <- '\n\\end{answerlist}\n\\end{solution}
-  \n\n%% META-INFORMATION\n%% \\extype{mchoice}\n%% \\exsolution{\\Sexpr{mchoice2string(solutions, single=FALSE)}}'
-
-  latex <- paste0(meioques,meioquesans,meioans,meioanssol,fim,collapse='')
-
-  paste0(chunk,latex)
-
- }else{
-  ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-  meio <- paste0("\nquestions[1] <- '",
-   input$altmue1,
-   "' \nsolutions[1] <- ",
-   input$altmuearesp1,
-   "\nquestions[2] <- '",
-   input$altmue2,
-   "' \nsolutions[2] <- ",
-   input$altmuearesp2,
-   "\nquestions[3] <- '",
-   input$altmue3,
-   "' \nsolutions[3] <- ",
-   input$altmuearesp3,
-   '\n@',
-   collapse="")
-
-  chunk <- paste0(ini,meio,collapse='')
-
-  if(input$figmul == 1){
-   meioques <- paste0('\n\n\\begin{question}\n',
-    input$titlequestionmult, 
-    '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqmul,'}\n\\end{figure}
-    \n\n\\begin{answerlist}')
-  }else{
-   meioques <- paste0('\n\n\\begin{question}\n',
-    input$titlequestionmult, 
-    '\n\n\\begin{answerlist}')
-  } 
-
-  meioquesans <- paste0('\n\\item \\Sexpr{questions[1]} \n\\item \\Sexpr{questions[2]} \n\\item \\Sexpr{questions[3]}',collapse='')
-
-  meioans <- '\n\\end{answerlist}\n\\end{question}  
-  \n\\begin{solution} 
-  \n\\begin{answerlist}'
-
-  meioanssol <- paste0('\n\\item \\Sexpr{mchoice2text(solutions[1])} \n\\item \\Sexpr{mchoice2text(solutions[2])} \n\\item \\Sexpr{mchoice2text(solutions[3])}',collapse='')
-
-  fim <- '\n\\end{answerlist}\n\\end{solution}
-  \n\n%% META-INFORMATION\n%% \\extype{mchoice}\n%% \\exsolution{\\Sexpr{mchoice2string(solutions, single=FALSE)}}'
-
-  latex <- paste0(meioques,meioquesans,meioans,meioanssol,fim,collapse='')
-
-  paste0(chunk,latex)
-
- }
+ rnw(chunk = rnw_chunk(values("alt_mult_", n), checks("ans_mult_", n)),
+  question = paste0(input$titlequestionmult, fig_tex(input$figmul, input$figureqmul),
+   '\n', tex_answerlist('questions')),
+  solution = tex_answerlist('mchoice2text(solutions)'),
+  meta = c('\\extype{mchoice}', '\\exsolution{\\Sexpr{mchoice2string(solutions, single = FALSE)}}'))
 })
 
-   output$download_qmesc <- downloadHandler(
-    filename = function(){
-     "myfile.Rnw"
-    },
-    content = function(file) {
-     write(captureqmesc(),file) 
-    }
-   )
-
-   #+++++++ Questão do tipo associativa +++++++++
-   output$textAassoUI <- renderUI({
-    textAreaInput("titlequestionass", 
-     label=h4(uiOutput("tquestaoaa4")),
-     width="300px",
-     height="100px",
-     value = tr("quesasso"))
-   })
-
-   output$radioassoUI <- renderUI({ 
-    radioButtons("figass",
-     label = h4(uiOutput("tfigura4")),
-     choices = bsimm(), 
-     selected = 2)
-   })
-
-   counterqasscondi <- reactiveValues(n = 2)
-
-   observeEvent(input$add_btnqacond, {counterqasscondi$n <- counterqasscondi$n + 1})
-   observeEvent(input$rm_btnqacond, {
-    if (counterqasscondi$n > 2) counterqasscondi$n <- counterqasscondi$n - 1
-   })
-
-   output$qasscondiUI <- renderUI({
-    n <- counterqasscondi$n 
-
-    if(n > 2){
-     lapply(seq_len(n), function(i) {
-      tagList(
-       tags$style(type="text/css",paste0("#condi1{margin-top:0px} #condi2{margin-top:-30px} #condi",i,"{margin-top:-30px}")),
-       textInput(inputId= paste0("condi",i),
-	label="",
-	value=paste0(i,")Discreta"),
-	width="225px")
-      )
-     })
-    }else{
-     tagList(
-      tags$style(type="text/css","#condi2{margin-top:-30px}"),
-      textInput(inputId = "condi1",
-       label="",
-       width="225px",
-       value=tr("condassod")),
-      textInput(inputId = "condi2",
-       label="",
-       width="225px",
-       value=tr("condassoc"))
-     )
-    }
-   })
-
-   counterqassalt <- reactiveValues(n = 2)
-
-   observeEvent(input$add_btnqaalt, {counterqassalt$n <- counterqassalt$n + 1})
-   observeEvent(input$rm_btnqaaltresp, {
-    if(counterqassalt$n > 2) counterqassalt$n <- counterqassalt$n - 1
-   })
-
-   output$qassaltUI <- renderUI({
-    n <- counterqassalt$n
-
-    if(n > 2){
-     lapply(seq_len(n), function(i) {
-      tagList(
-       tags$style(type="text/css",paste0("#altass1{margin-top:0px} #altass2{margin-top:-30px} #altass",i,"{margin-top:-30px}")),
-       textInput(inputId = paste0("altass",i),
-	label="",
-	width="110px",
-	value=paste0(letters[i],")Peso em kg"))
-      )
-     })
-    }else{
-     tagList(
-      tags$style(type="text/css","#altass2{margin-top:-30px}"),
-      textInput(inputId = "altass1",
-       label="",
-       width="110px",
-       value=tr("assa")),
-      textInput(inputId = "altass2",
-       label="",
-       width="110px",
-       value=tr("assb"))
-     )
-    }
-   })
-
-   output$qassaltrespUI <- renderUI({
-    n <- counterqassalt$n 
-
-    if(n > 2){
-     lapply(seq_len(n), function(i) {
-      tagList(
-       tags$style(type="text/css",paste0("#altassresp1{margin-top:0px} #altassresp2{margin-top:-30px} #altassresp",i,"{margin-top:-30px}")),
-       numericInput(inputId = paste0("altassresp",i),
-	label="",
-	width="110px",
-	value=2)
-      )
-     })
-    }else{
-     tagList(
-      tags$style(type="text/css","#altassresp2{margin-top:-30px}"),
-      numericInput(inputId = "altassresp1",
-       label="",
-       width="110px",
-       value=2),
-      numericInput(inputId = "altassresp2",
-       label="",
-       width="110px",
-       value=1)
-     )
-    }
-   })
-
-   captureqassalt <- reactive({
-    n <- counterqassalt$n
-    nc <- counterqasscondi$n
-
-    if(nc > 2){
-     meiocondi <- NULL
-     for(i in 1:nc){
-      meiocondi[i] <- paste0("\n\\item ",input[[paste0("condi",i)]])
-     }
-     meiocondi <- paste0(meiocondi,collapse="")
-    }else{
-     meiocondi <- paste0("\n\\item ",input$condi1,"\n\\item ",input$condi2)
-    }
-
-    if(n > 2){
-
-     ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-     meio <- NULL
-     for(i in 1:n){
-      meio[i] <- paste0("\nquestions[",i,"] <- '",
-       input[[paste0("altass", i)]],
-       "' \nsolutions[",
-       i,
-       "] <- ",
-       input[[paste0("altassresp",i)]])
-     }
-
-     meio2 <- paste0(meio,collapse='')
-
-     fim <- paste0('\no <- sample(1:',n,')\nquestions <- questions[o]\nsolutions <- solutions[o]\n@')
-
-     chunk <- paste0(ini,meio2,fim,collapse='')
-
-     if(input$figass == 1){
-      meioques <- paste0('\n\n\\begin{question}\n',
-       input$titlequestionass, 
-       '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqass,'}\n\\end{figure}\n\n\\begin{enumerate}',
-       meiocondi,
-       '\n\\end{enumerate}
-       \n\n\\begin{answerlist}')
-     }else{
-      meioques <- paste0('\n\n\\begin{question}\n',
-       input$titlequestionass, 
-       '\n\n\\begin{enumerate}\n',
-       meiocondi,
-       '\n\\end{enumerate}
-       \n\n\\begin{answerlist}')
-     } 
-
-     meioquesans <- paste0(paste0('\n\\item \\Sexpr{questions[',1:n,']}'),collapse='')
-
-     meioans <- '\n\\end{answerlist}\n\\end{question}  
-     \n\\begin{solution} 
-     \n\\begin{answerlist}'
-
-     meioanssol <- paste0(paste0('\n\\item \\Sexpr{solutions[',1:n,']}'),collapse='')
-
-     fim1 <- '\n\\end{answerlist}\n\\end{solution}
-     \n\n%% META-INFORMATION\n%% \\extype{cloze}\n%% \\exsolution{\\Sexpr{paste(solutions,collaps"|")}}\n'
-
-     fim2 <- paste0('%% \\exclozetype{',paste(rep('num',n),collapse="|"),'}')
-
-     latex <- paste0(meioques,meioquesans,meioans,meioanssol,fim1,fim2,collapse='')
-
-     paste0(chunk,latex)
-
-    }else{
-     ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-     meio <- paste0("\nquestions[1] <- '",
-      input$altass1,
-      "'\nsolutions[1] <- ",
-      input$altassresp1,
-      "\nquestions[2] <- '",
-      input$altass2,
-      "'\nsolutions[2] <- ",
-      input$altassresp2,
-      collapse="")
-
-     fim <- paste0('\no <- sample(1:2)\nquestions <- questions[o]\nsolutions <- solutions[o]\n@')
-
-     chunk <- paste0(ini,meio,fim,collapse='')
-
-     if(input$figass == 1){
-      meio <- paste0('\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',
-       input$figureqass,'}\n\\end{figure}')
-     }else{
-      meio <- ''
-     } 
-
-     latex <- paste0('\n\n\\begin{question}\n',
-      input$titlequestionass,
-      meio,
-      '\n\n\\begin{enumerate}',
-      meiocondi,
-      '\n\\end{enumerate}\n\n\\begin{answerlit}\n\\item \\Sexpr{questions[1]}\n\\item \\Sexpr{questions[2]}\n\\end{answerlist}\n\\end{question}\n\n\\begin{solution}\n\\begin{answerlist}\n\\item \\Sexpr{solutions[1]}\n\\item \\Sexpr{solutions[2]}\n\\end{answerlist}\n\\end{solution}\n\n%% META-INFORMATION\n%% \\extype{cloze}\n%% \\exsolution{\\Sexpr{paste(solutions,collapse="|")}}\n%% \\exclozetype{num|num}')
-
-     paste0(chunk,latex)
-    }
-   })
-
-      output$download_qass <- downloadHandler(
-       filename = function(){
-	"myfile.Rnw"
-       },
-       content = function(file) {
-	write(captureqassalt(),file) 
-       }
-      )
-
-      #+++++++++++ Questão do tipo mista +++++++++++++#
-     output$textAmistaUI <- renderUI({
-      textAreaInput("titlequestionmist", 
-     label=h4(uiOutput("tquestaoaa5")),
-     width="300px",
-     height="100px",
-     value = tr("quesmista"))
-     })
-     
-      output$radiomistaUI <- renderUI({
-       radioButtons("figmist",
-	label = h4(uiOutput("tfigura5")),
-	choices = bsimm(), 
-	selected = 2)
-      })
-
-      counterqmist <- reactiveValues(n = 2)
-
-      observeEvent(input$add_btnqmist, {counterqmist$n <- counterqmist$n + 1})
-      observeEvent(input$rm_btnqmistresp, {
-       if (counterqmist$n > 2) counterqmist$n <- counterqmist$n - 1
-      })
-
-      output$qmistUI <- renderUI({
-       n <- counterqmist$n 
-
-       if(n > 2){
-	lapply(seq_len(n), function(i) {
-	 tagList(
-	  tags$style(type="text/css",paste0("#altmist1{margin-top:0px} #altmist2{margin-top:-30px} #altmist",i,"{margin-top:-30px}")),
-	  textInput(inputId = paste0("altmist",i),
-	   label="",
-	   width="110px",
-	   value=paste0(letters[i],")Quais medidas de tendência central coincidem?"))
-	 )
-	})
-       }else{
-	tagList(
-	 tags$style(type="text/css","#altmist2{margin-top:-30px}"),
-	 textInput(inputId = "altmist1",
-	  label="",
-	  width="110px",
-	  value=tr("altmista")),
-	 textInput(inputId = "altmist2",
-	  label="",
-	  width="110px",
-	  value=tr("altmistb"))
-	)
-       }
-      })
-
-      output$qmistrespUI <- renderUI({
-       n <- counterqmist$n 
-
-       if(n > 2){
-	lapply(seq_len(n), function(i) {
-	 tagList(
-	  tags$style(type="text/css",paste0("#altmistresp1{margin-top:0px} #altmistresp2{margin-top:-30px} #altmistresp",i,"{margin-top:-30px}")),
-	  textInput(inputId = paste0("altmistresp",i),
-	   label="",
-	   width="110px",
-	   value="Média e mediana.")
-	 )
-	})
-       }else{
-	tagList(
-	 tags$style(type="text/css","#altmistresp2{margin-top:-30px}"),
-	 textInput(inputId = "altmistresp1",
-	  label="",
-	  width="110px",
-	  value=tr("respmista")),
-	 textInput(inputId = "altmistresp2",
-	  label="",
-	  width="110px",
-	  value="6")
-	)
-       }
-      })
-
-      captureqmisto <- reactive({
-       n <- counterqmist$n
-
-       if(n > 2){
-
-	ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-	meio <- NULL
-	type <- NULL
-
-	for(i in 1:n){
-	 type[i] <- suppressWarnings(as.numeric(input[[paste0("altmistresp",i)]]))
-	 type[i] <- ifelse(is.na(type[i]),"string","num")
-
-	 meio[i] <- paste0("\nquestions[",i,"] <- '",
-	  input[[paste0("altmist", i)]],
-	  "' \nsolutions[",
-	  i,
-	  ifelse(type[i]=="string", "] <- '","] <- "),
-	  input[[paste0("altmistresp",i)]],
-	  ifelse(type[i]=="string","'","")
-	 )
-	}
-
-	meio2 <- paste0(meio,collapse='')
-
-	fim <-'\n@'
-
-	chunk <- paste0(ini,meio2,fim,collapse='')
-
-	if(input$figmist == 1){
-	 meioques <- paste0('\n\n\\begin{question}\n',
-	  input$titlequestionmist, 
-	  '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqmist,'}\n\\end{figure}
-	  \n\n\\begin{answerlist}')
-	}else{
-	 meioques <- paste0('\n\n\\begin{question}\n',
-	  input$titlequestionmist, 
-	  '\n\n\\begin{answerlist}')
-	} 
-
-	meioquesans <- paste0(paste0('\n\\item \\Sexpr{questions[',1:n,']}'),collapse='')
-
-	meioans <- '\n\\end{answerlist}\n\\end{question}  
-	\n\\begin{solution} 
-	\n\\begin{answerlist}'
-
-	meioanssol <- paste0(paste0('\n\\item \\Sexpr{solutions[',1:n,']}'),collapse='')
-
-	fim1 <- '\n\\end{answerlist}\n\\end{solution}
-	\n\n%% META-INFORMATION\n%% \\extype{cloze}\n%% \\exsolution{\\Sexpr{paste(solutions,collaps"|")}}\n'
-
-	fim2 <- paste0('%% \\exclozetype{',paste(type,collapse="|"),'}')
-
-	latex <- paste0(meioques,meioquesans,meioans,meioanssol,fim1,fim2,collapse='')
-
-	paste0(chunk,latex)
-
-       }else{
-	ini <- '<<echo=FALSE,results=hide>>=\nquestions <- solutions <- NULL'
-
-	type <- c(suppressWarnings(as.numeric(input$altmistresp1)),suppressWarnings(as.numeric(input$altmistresp2)))
-	type <- sapply(type,function(x)ifelse(is.na(x),'string','num'))
-
-	meiosol <- fimsol <- NULL
-	for(i in 1:2){
-	 meiosol[i] <- ifelse(type[i]=='string',
-	  paste0("\nsolutions[",i,"] <- '"),
-	  paste0("\nsolutions[",i,"] <- "))
-	 fimsol[i] <- ifelse(type[i]=='string',
-	  "'",
-	  "")
-	}
-
-	meio <- paste0("\nquestions[1] <- '",
-	 input$altmist1,"'",
-	 meiosol[1], 
-	 input$altmistresp1,
-	 fimsol[1],	
-	 "\nquestion[2] <- '",
-	 input$altmist2,"'",
-	 meiosol[2],
-	 input$altmistresp2,
-	 fimsol[2], 
-	 "\n@",
-	 collapse="")
-
-	chunk <- paste0(ini,meio)
-
-	if(input$figmist == 1){
-	 meioques <- paste0('\n\n\\begin{question}\n',
-	  input$titlequestionmist, 
-	  '\n\n\\begin{figure}[H]\n\\centering\n\\includegraphics{',input$figureqmist,'}\n\\end{figure}
-	  \n\n\\begin{answerlist}')
-	}else{
-	 meioques <- paste0('\n\n\\begin{question}\n',
-	  input$titlequestionmist, 
-	  '\n\n\\begin{answerlist}')
-	} 
-
-	meioquesans <- paste0(paste0('\n\\item \\Sexpr{questions[',1:2,']}'),collapse='')
-
-	meioans <- '\n\\end{answerlist}\n\\end{question}  
-	\n\\begin{solution} 
-	\n\\begin{answerlist}'
-
-	meioanssol <- paste0(paste0('\n\\item \\Sexpr{solutions[',1:2,']}'),collapse='')
-
-	fim1 <- '\n\\end{answerlist}\n\\end{solution}
-	\n\n%% META-INFORMATION\n%% \\extype{cloze}\n%% \\exsolution{\\Sexpr{paste(solutions,collaps"|")}}\n'
-
-	fim2 <- paste0('%% \\exclozetype{',paste(type,collapse="|"),'}')
-
-	latex <- paste0(meioques,meioquesans,meioans,meioanssol,fim1,fim2,collapse='')
-
-	paste0(chunk,latex)
-       }
-      })
-
-	 output$download_qmist <- downloadHandler(
-	  filename = function(){
-	   "myfile.Rnw"
-	  },
-	  content = function(file) {
-	   write(captureqmisto(),file) 
-	  }
-	 )
+validated_download("download_qmesc",
+ reactive(c(check_fig(input$figmul, input$figureqmul),
+  check_filled(values("alt_mult_", countermesc$n), trl("alternativas", "alternatives")))),
+ captureqmesc)
+
+#+++++++ Questão do tipo associativa +++++++++
+
+output$textAassoUI <- renderUI({
+ textAreaInput("titlequestionass",
+  label=h4(uiOutput("tquestaoaa4")),
+  width="300px",
+  height="100px",
+  value = keep("titlequestionass", "quesasso"))
+})
+
+output$radioassoUI <- renderUI(fig_radio("figass", "tfigura4"))
+
+counterqasscondi <- reactiveValues(n = 2)
+
+observeEvent(input$add_btnqacond, {counterqasscondi$n <- counterqasscondi$n + 1})
+observeEvent(input$rm_btnqacond, {
+ if (counterqasscondi$n > 2) counterqasscondi$n <- counterqasscondi$n - 1
+})
+
+output$qasscondiUI <- renderUI({
+ keys <- c("condassod","condassoc")
+ lapply(seq_len(counterqasscondi$n), function(i){
+  textInput(paste0("condi", i), NULL,
+   if(i <= 2) keep(paste0("condi", i), keys[i]) else keep(paste0("condi", i)),
+   width = '100%')
+ })
+})
+
+counterqassalt <- reactiveValues(n = 2)
+
+observeEvent(input$add_btnqaalt, {counterqassalt$n <- counterqassalt$n + 1})
+observeEvent(input$rm_btnqaaltresp, {
+ if(counterqassalt$n > 2) counterqassalt$n <- counterqassalt$n - 1
+})
+
+output$qassaltUI <- renderUI({
+ keys <- c("assa","assb")
+ lapply(seq_len(counterqassalt$n), function(i){
+  alt_row(paste0("alt_ass_", i),
+   if(i <= 2) keep(paste0("alt_ass_", i), keys[i]) else keep(paste0("alt_ass_", i)),
+   numericInput(paste0("ans_ass_", i), NULL, keepv(paste0("ans_ass_", i), c(2, 1, 1)[min(i, 3)]), min = 1, step = 1, width = '100%'))
+ })
+})
+
+captureqassalt <- reactive({
+ n <- counterqassalt$n
+ nc <- counterqasscondi$n
+ rnw(chunk = rnw_chunk(values("alt_ass_", n), nums("ans_ass_", n)),
+  question = paste0(input$titlequestionass, fig_tex(input$figass, input$figureqass),
+   '\n\n\\begin{enumerate}\n', paste0('\\item ', values("condi", nc), collapse = '\n'), '\n\\end{enumerate}',
+   '\n', tex_answerlist('questions')),
+  solution = tex_answerlist('solutions'),
+  meta = c('\\extype{cloze}',
+   '\\exsolution{\\Sexpr{paste(solutions, collapse = "|")}}',
+   paste0('\\exclozetype{', paste(rep('num', n), collapse = '|'), '}')))
+})
+
+validated_download("download_qass",
+ reactive({
+  ans <- nums("ans_ass_", counterqassalt$n)
+  c(check_fig(input$figass, input$figureqass),
+   check_filled(values("condi", counterqasscondi$n), trl("condições", "conditions")),
+   check_filled(values("alt_ass_", counterqassalt$n), trl("alternativas", "alternatives")),
+   if(any(is.na(ans)) || any(!ans %in% seq_len(counterqasscondi$n)))
+    trl(paste0("Cada resposta deve ser o número de uma condição (1 a ", counterqasscondi$n, ")."),
+     paste0("Each answer must be the number of a condition (1 to ", counterqasscondi$n, ").")))
+ }),
+ captureqassalt)
+
+#+++++++++++ Questão do tipo mista +++++++++++++#
+
+output$textAmistaUI <- renderUI({
+ textAreaInput("titlequestionmist",
+  label=h4(uiOutput("tquestaoaa5")),
+  width="300px",
+  height="100px",
+  value = keep("titlequestionmist", "quesmista"))
+})
+
+output$radiomistaUI <- renderUI(fig_radio("figmist", "tfigura5"))
+
+counterqmist <- reactiveValues(n = 2)
+
+observeEvent(input$add_btnqmist, {counterqmist$n <- counterqmist$n + 1})
+observeEvent(input$rm_btnqmistresp, {
+ if (counterqmist$n > 2) counterqmist$n <- counterqmist$n - 1
+})
+
+output$qmistUI <- renderUI({
+ keys <- c("altmista","altmistb")
+ lapply(seq_len(counterqmist$n), function(i){
+  alt_row(paste0("alt_mist_", i),
+   if(i <= 2) keep(paste0("alt_mist_", i), keys[i]) else keep(paste0("alt_mist_", i)),
+   textInput(paste0("ans_mist_", i), NULL,
+    if(i == 1) keep("ans_mist_1", "respmista") else keep(paste0("ans_mist_", i), default = if(i == 2) "6" else ""),
+    width = '100%'))
+ })
+})
+
+captureqmisto <- reactive({
+ n <- counterqmist$n
+ sols <- values("ans_mist_", n)
+ # resposta que é número vira "num", o resto "string"
+ type <- ifelse(is.na(suppressWarnings(as.numeric(sols))), "string", "num")
+ # sem embaralhar: a ordem precisa casar com o \exclozetype
+ rnw(chunk = rnw_chunk(values("alt_mist_", n), sols, shuffle = FALSE),
+  question = paste0(input$titlequestionmist, fig_tex(input$figmist, input$figureqmist),
+   '\n', tex_answerlist('questions')),
+  solution = tex_answerlist('solutions'),
+  meta = c('\\extype{cloze}',
+   '\\exsolution{\\Sexpr{paste(solutions, collapse = "|")}}',
+   paste0('\\exclozetype{', paste(type, collapse = '|'), '}')))
+})
+
+validated_download("download_qmist",
+ reactive(c(check_fig(input$figmist, input$figureqmist),
+  check_filled(values("alt_mist_", counterqmist$n), trl("alternativas", "alternatives")),
+  check_filled(values("ans_mist_", counterqmist$n), trl("respostas", "answers")))),
+ captureqmisto)
