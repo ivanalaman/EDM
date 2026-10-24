@@ -1,54 +1,40 @@
+# Lê o cabeçalho salvo em sup_dir; usa o valor padrão se o arquivo não existir ou estiver vazio
+read_sup <- function(file, default){
+ aux <- tryCatch(readLines(file.path(sup_dir,file), warn=FALSE, encoding='UTF-8'),
+  error = function(e) character(0))
+ aux <- paste(aux, collapse='\n')
+ if(nchar(aux) == 0) default else aux
+}
+
 output$headexamsUI <- renderUI({
- tagList( 
-  textInput('textaval',h5(uiOutput("templ2")),value=tr("headaval")),
-  textInput('textunid',h5(uiOutput("templ3")),value=tr("headunid")),
-  textInput('textdisc',h5(uiOutput("templ4")),value=tr("headdisc")),
-  textInput('textcarg',h5(uiOutput("templ5")),value=tr("headchor"))
+ tagList(
+  textInput('textaval',h5(uiOutput("templ2")),value=read_sup('aval.tex',tr("headaval"))),
+  textInput('textunid',h5(uiOutput("templ3")),value=read_sup('unid.tex',tr("headunid"))),
+  textInput('textdisc',h5(uiOutput("templ4")),value=read_sup('disc.tex',tr("headdisc"))),
+  textInput('textcarg',h5(uiOutput("templ5")),value=read_sup('carg.tex',tr("headchor"))),
+  textInput('textanol',h5(uiOutput("templ6")),value=read_sup('anol.tex','2020/2')),
+  textInput('textname',h5(uiOutput("templ7")),value=read_sup('nome.tex','Achim Zeileis'))
  )
-}) 
+})
+
+# Grava cada campo no seu arquivo. Enquanto o campo ainda não existe (NULL) nada é gravado,
+# para não apagar o cabeçalho salvo antes de a interface carregar.
+write_sup <- function(value, file){
+ if(is.null(value)) return(invisible())
+ con <- file(file.path(sup_dir,file),
+  encoding='UTF-8')
+ cat(value,
+  file=con)
+ close(con)
+}
 
 observe({
 
- # + Nome da avaliação
- textaval <- file(file.path(sup_dir,'aval.tex'),
-  encoding='UTF-8')
- cat(input$textaval,
-  file=textaval)
- close(textaval)
+ write_sup(input$textaval, 'aval.tex') # + Nome da avaliação
+ write_sup(input$textunid, 'unid.tex') # + Nome da unidade
+ write_sup(input$textdisc, 'disc.tex') # + Nome da disciplina
+ write_sup(input$textcarg, 'carg.tex') # + Carga horária
+ write_sup(input$textanol, 'anol.tex') # + Período letivo
+ write_sup(input$textname, 'nome.tex') # + Nome
 
- # + Nome da unidade
- textunid <- file(file.path(sup_dir,'unid.tex'),
-  encoding='UTF-8')
- cat(input$textunid,
-  file=textunid)
- close(textunid)
-
- # + Nome da disciplina
- textdisc <- file(file.path(sup_dir,'disc.tex'),
-  encoding='UTF-8')
- cat(input$textdisc,
-  file=textdisc)
- close(textdisc)
-
- # + Carga horária
- textcarg <- file(file.path(sup_dir,'carg.tex'),
-  encoding='UTF-8')
- cat(input$textcarg,
-  file=textcarg)
- close(textcarg)
-
- # + Período letivo
- textano <- file(file.path(sup_dir,'anol.tex'),
-  encoding='UTF-8')
- cat(input$textanol,
-  file=textano)
- close(textano)
-
- # + Nome
- textname <- file(file.path(sup_dir,'nome.tex'),
-  encoding='UTF-8')
- cat(input$textname,
-  file=textname)
- close(textname)
-
-})            
+})
