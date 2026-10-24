@@ -115,4 +115,6 @@ to_utf8 <- function(que){
   as.vector(que)
 }
 
+source("offline.r", local = TRUE, encoding = "UTF-8")#prova offline (HTML autônomo)
+
 load("../../aux_files/other/translation.bin")

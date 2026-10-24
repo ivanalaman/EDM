@@ -17,6 +17,7 @@ tabPanel(uiOutput("utbanco"),
 
   actionButton("downloadPDF", uiOutput("botpdf"),icon=icon("download")),
   actionButton("downloadXML", uiOutput("botxml"),icon=icon("download")),
+  actionButton("downloadOffline", uiOutput("botoffline"),icon=icon("download")),
   downloadButton("downloadQuestions", uiOutput("botzip")) 
 
   ))
