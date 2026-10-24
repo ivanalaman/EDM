@@ -1,3 +1,28 @@
+2026-10-23 vs. 1.2-0  - Ivan Bezerra Allaman <ivanalaman@gmail.com>
+  * Question banks, exam headers (sup) and the .who.txt file are now stored
+  outside the package folder, in ~/EDM by default (startEDM(dir = ...) or
+  options(EDM.dir = ...) to change). Reinstalling or updating EDM no longer
+  erases them. Generated exams (PDF/XML) are saved in ~/EDM/provas.
+  * Users updating from 1.1-1 or earlier must copy the questionbank and
+  aux_files folders to ~/EDM BEFORE reinstalling (see README).
+  * Question banks are read directly from the folders; the app no longer
+  generates R code (inst/aux_files/widgets removed). The teacher's name is
+  stored in questionbank/<country>/<ACRONYM>/owner.txt and migrated
+  automatically from old installations.
+  * Fixed: "Update app" (version check, devtools::install <- github typo,
+  package removed before reinstalling).
+  * Fixed: removing two or more banks at once removed only the first one.
+  * Fixed: removing a bank left empty folders behind on OneDrive (read-only
+  folders).
+  * Fixed: "Update question bank" with 2+ banks generated broken code and
+  duplicated widgets on every update.
+  * Fixed: lowercase acronym created an empty bank on Linux; duplicated
+  acronym closed the app.
+  * Fixed: "View" button showed the same row of every selected bank.
+  * Fixed: exam header fields now start with the content of sup/*.tex and
+  are no longer overwritten (or emptied) when the app starts.
+  * Fixed: long paths (> 260 characters on Windows) made PDF generation fail.
+
 2021-09-22 vs. 1.1-1  - Ivan Bezerra Allaman <ivanalaman@gmail.com>
   * Remove tstat_verbatim.Rnw file of database default.
   * Tirar o menu guia do usuário do aplicativo. A FAZER!!!
