@@ -109,7 +109,7 @@ If everything went well, you should open a popup informing you where the files w
 
 <img src = "http://nbcgib.uesc.br/lec/download/ivan/pacotes/EDM/imagens/messagesavepdf.png" width = "650" height = "450" />
 
-Two files are created. One is for feedback and the other for proof. By default, the file is saved inside the **EDM** folder created in your working directory. In windows for example, you will find the folder in the following path: **C:\Users\Yourname\Documents\EDM**. In Linux the path would be: **/home/user/EDM**.
+Two files are created. One is for feedback and the other for proof. By default, the files are saved in the **provas** folder inside the **EDM** folder created in your home directory. In windows for example, you will find the folder in the following path: **C:\Users\Yourname\Documents\EDM\provas**. In Linux the path would be: **/home/user/EDM/provas**. The **EDM** folder also holds your question banks (**questionbank**) and the exam headers (**sup**).
 
 <img src = "http://nbcgib.uesc.br/lec/download/ivan/pacotes/EDM/imagens/edmfolder.png" width = "650" height = "400" />
 
@@ -264,7 +264,7 @@ The following figure shows the elaboration of a text-type question with a figure
 
 
 ## Saving the questions in the correct directory
-After elaborating a question, the file must be saved in the correct directory so that the application can find such files. The question banks are kept in the **questionbank** folder inside the **EDM** folder (the same folder where the exams are saved), outside the package folder, so they are not affected when EDM is reinstalled or updated. Let's assume you created your question bank (IBA for example), your subject (estatistica_basica) and a subject (introduction). Assuming that the question is of an objective and easy level, then the file "minhaquestao.Rnw" should be saved in the directory:
+After elaborating a question, the file must be saved in the correct directory so that the application can find such files. The question banks are kept in the **questionbank** folder inside the **EDM** folder (the folder that also holds the generated exams, in **provas**), outside the package folder, so they are not affected when EDM is reinstalled or updated. Let's assume you created your question bank (IBA for example), your subject (estatistica_basica) and a subject (introduction). Assuming that the question is of an objective and easy level, then the file "minhaquestao.Rnw" should be saved in the directory:
 
 * In the case of Windows
     * C:\\Users\\ivan\\Documents\\EDM\\questionbank\\brazil\\IBA\\estatistica_basica\\introduction\\objective\\facil\\minhaquestao.Rnw

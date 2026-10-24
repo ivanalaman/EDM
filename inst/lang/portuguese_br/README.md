@@ -105,7 +105,7 @@ Se tudo ocorreu certo, deverá abrir um popup informando onde os arquivos foram 
 
 <img src="http://nbcgib.uesc.br/lec/download/ivan/pacotes/EDM/imagens/messagesavepdf.png" width="650" height="450" />
 
-São criados dois arquivos. Um é referente ao gabarito e outro referente a prova. Por padrão, o arquivo é salvo dentro da pasta **EDM** criada no seu diretório de trabalho. No windows por exemplo, você encontrará a pasta no seguinte caminho: **C:\Usuários\Seunome\Documentos\EDM**. No linux o caminho seria: **/home/usuário/EDM**. 
+São criados dois arquivos. Um é referente ao gabarito e outro referente a prova. Por padrão, os arquivos são salvos na pasta **provas**, dentro da pasta **EDM** criada no seu diretório pessoal. No windows por exemplo, você encontrará a pasta no seguinte caminho: **C:\Usuários\Seunome\Documentos\EDM\provas**. No linux o caminho seria: **/home/usuário/EDM/provas**. A pasta **EDM** também guarda os seus bancos de questões (**questionbank**) e os cabeçalhos das provas (**sup**). 
 
 <img src="http://nbcgib.uesc.br/lec/download/ivan/pacotes/EDM/imagens/edmfolder.png" width="650" height="450" />
 
@@ -263,7 +263,7 @@ A figura a seguir mostra a elaboração de uma questão do tipo texto com figura
 
 ## Salvando as questões no diretório correto
 
-Após elaborar uma questão, o arquivo deve ser salvo no diretório correto para que o aplicativo possa encontrar tais arquivos. Os bancos de questões ficam na pasta **questionbank** dentro da pasta **EDM** (a mesma onde as provas são salvas), fora da pasta do pacote; assim eles não são afetados quando o EDM é reinstalado ou atualizado. Vamos partir do princípio que você criou o seu banco de questões (IBA por exemplo), sua disciplina (estatistica_basica) e um assunto (introducao). Supondo que a questão é do tipo objetiva e de nível fácil, então o arquivo "minhaquestao.Rnw" deve ser salva no diretório:
+Após elaborar uma questão, o arquivo deve ser salvo no diretório correto para que o aplicativo possa encontrar tais arquivos. Os bancos de questões ficam na pasta **questionbank** dentro da pasta **EDM** (a mesma que guarda as provas geradas, em **provas**), fora da pasta do pacote; assim eles não são afetados quando o EDM é reinstalado ou atualizado. Vamos partir do princípio que você criou o seu banco de questões (IBA por exemplo), sua disciplina (estatistica_basica) e um assunto (introducao). Supondo que a questão é do tipo objetiva e de nível fácil, então o arquivo "minhaquestao.Rnw" deve ser salva no diretório:
 
 * No caso do Windows
     * C:\\usuários\\ivan\\Documentos\\EDM\\questionbank\\brazil\\IBA\\estatistica_basica\\introducao\\objetiva\\facil\\minhaquestao.Rnw

@@ -10,20 +10,22 @@ observeEvent(input$downloadPDF,{
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
- res <- try(exams2pdf(questions(),
+ que <- rel_qbank(questions())
+
+ res <- try(with_qbank(exams2pdf(que,
    n = input$numquestion,
-   template = c('../../template/avaliacao.tex',
-    '../../template/solucao.tex'),
+   template = file.path(template_dir,c('avaliacao.tex',
+    'solucao.tex')),
    header = list(ID=getid(),Date=Sys.Date()),
    name = c('av','av.gab'),
-   dir = edm_dir,
+   dir = exams_dir,
    inputs = file.path(sup_dir,c("aval.tex",
      "unid.tex",
      "disc.tex",
      "carg.tex",
      "anol.tex",
      "nome.tex")),
-   encoding = "UTF-8"),silent = TRUE)
+   encoding = "UTF-8")),silent = TRUE)
 
   if("try-error"%in% class(res)){
    showModal(modalDialog(
@@ -35,7 +37,7 @@ observeEvent(input$downloadPDF,{
   }else{
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),' ',normalizePath(edm_dir)),
+    paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir)),
     footer = modalButton("OK!"),
     size='m'
     )) 
@@ -47,14 +49,16 @@ observeEvent(input$downloadXML,{
  withProgress(min=0,max=30,{
   Sys.sleep(1)
 
-  exams2moodle(questions(),
+  que <- rel_qbank(questions())
+
+  with_qbank(exams2moodle(que,
    n = input$numquestion,
-   dir = edm_dir,
-   encoding = "UTF-8")
+   dir = exams_dir,
+   encoding = "UTF-8"))
 
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),' ',normalizePath(edm_dir)),
+    paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir)),
     footer = modalButton("OK!"),
     size='m'
     )) 
@@ -80,8 +84,10 @@ observeEvent(input$select_button, {
                #+++++++++++++ Visualizing questions ++++++++++++++#
                source("server_visualize_questions.r",local = TRUE)$value
 
-               res <- try(exams2html(see_questions(),
-                                     encoding = 'UTF-8'),silent=TRUE)
+               que <- rel_qbank(see_questions())
+
+               res <- try(with_qbank(exams2html(que,
+                                     encoding = 'UTF-8')),silent=TRUE)
 
                if("try-error"%in% class(res)){
                  showModal(modalDialog(

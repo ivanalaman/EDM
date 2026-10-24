@@ -21,11 +21,23 @@ edm_dir <- normalizePath(getOption("EDM.dir", file.path(path.expand("~"),"EDM"))
 qbank_dir <- file.path(edm_dir,'questionbank')
 sup_dir <- file.path(edm_dir,'sup')
 who_file <- file.path(edm_dir,'.who.txt')
+exams_dir <- file.path(edm_dir,'provas')#provas geradas (PDF/XML), separadas dos bancos
+template_dir <- normalizePath('../../template', winslash='/')
+
+# O exams transforma o caminho de cada .Rnw em um nome de arquivo (troca / por _).
+# Com caminhos absolutos esse nome pode passar do limite de 260 caracteres do Windows,
+# por isso as questões são passadas relativas ao questionbank, com ele como diretório de trabalho.
+rel_qbank <- function(que) substring(que, nchar(qbank_dir) + 2)
+with_qbank <- function(expr){
+  old <- setwd(qbank_dir)
+  on.exit(setwd(old))
+  expr
+}
 
 # Na primeira execução copia o banco padrão e os cabeçalhos do pacote.
 # Nas versões <= 1.1-1 os bancos do usuário ficavam dentro do pacote: eles vêm junto.
 init_edm_dir <- function(){
-  dir.create(edm_dir, recursive=TRUE, showWarnings=FALSE)
+  dir.create(exams_dir, recursive=TRUE, showWarnings=FALSE)
   if(!dir.exists(qbank_dir)) file.copy('../../questionbank', edm_dir, recursive=TRUE)
   if(!dir.exists(sup_dir)) file.copy('../../sup', edm_dir, recursive=TRUE)
   if(!file.exists(who_file)){

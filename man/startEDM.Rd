@@ -6,7 +6,7 @@ startEDM(dir = getOption("EDM.dir", file.path(path.expand("~"), "EDM")))
 }
 \arguments{
 \item{dir}{Folder where the question banks (\code{questionbank}), the exam
-headers (\code{sup}) and the generated exams are stored. It is kept outside
+headers (\code{sup}) and the generated exams (\code{provas}) are stored. It is kept outside
 the package folder, so reinstalling or updating EDM does not affect it. On
 the first run, the default question bank is copied into it.}
 }
