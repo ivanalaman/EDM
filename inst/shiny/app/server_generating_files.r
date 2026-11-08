@@ -1,67 +1,109 @@
 getid <- reactive({
 
-  function(i) paste('Av', 
+  function(i) paste('Av',
    gsub(' ','0',
     format(i, width=2)),sep='')
  })
 
+sup_inputs <- function() file.path(sup_dir,c("aval.tex",
+  "unid.tex",
+  "disc.tex",
+  "carg.tex",
+  "anol.tex",
+  "nome.tex"))
+
+# Quando a geração falha: compila questão por questão (com barra de progresso) e
+# mostra qual arquivo tem problema, o erro real e como resolver (ver diagnostico.r)
+show_generation_error <- function(title, que, compile_one, err, tdir = NULL){
+ lang_br <- identical(input$language, "br")
+ setProgress(message = if(lang_br) "Procurando a questão com problema..." else "Looking for the question with the problem...")
+ problems <- with_qbank(diagnose_questions(que, compile_one, lang_br,
+  progress = function(i, n) setProgress(value = 30 * i / n, detail = paste0(i, "/", n))))
+ overall <- if(!is.null(tdir)) latex_log_error(tdir) else NULL
+ if(is.null(overall)) overall <- clean_error(attr(err, "condition")$message)
+ showModal(modalDialog(
+   title = uiOutput("tirefreshapp"),
+   error_report_ui(title, problems, overall, lang_br),
+   footer = modalButton("OK!"),
+   size = 'l',
+   easyClose = TRUE
+   ))
+}
+
+saved_modal <- function(...){
+ showModal(modalDialog(
+   title = uiOutput("tirefreshapp"),
+   p(paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir))),
+   ...,
+   footer = modalButton("OK!"),
+   size='m'
+   ))
+}
+
 #expdf <- eventReactive(input$downloadPDF,{
-observeEvent(input$downloadPDF,{ 
+observeEvent(input$downloadPDF,{
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
- que <- rel_qbank(questions())
+  lang_br <- identical(input$language, "br")
+  title <- if(lang_br) "Não foi possível gerar o PDF." else "Could not generate the PDF."
+  latex <- latex_problem(lang_br)
 
- res <- try(with_qbank(exams2pdf(que,
-   n = input$numquestion,
-   template = file.path(template_dir,c('avaliacao.tex',
-    'solucao.tex')),
-   header = list(ID=getid(),Date=Sys.Date()),
-   name = c('av','av.gab'),
-   dir = exams_dir,
-   inputs = file.path(sup_dir,c("aval.tex",
-     "unid.tex",
-     "disc.tex",
-     "carg.tex",
-     "anol.tex",
-     "nome.tex")),
-   encoding = "UTF-8")),silent = TRUE)
-
-  if("try-error"%in% class(res)){
+  if(!is.null(latex)){
    showModal(modalDialog(
      title = uiOutput("tirefreshapp"),
-     paste0(tr("merrorpdf1"),attr(res,"condition")[[1]],".",tr("merrorpdf2")),
+     p(strong(title)), p(latex),
      footer = modalButton("OK!"),
      size='m'
-     )) 
+     ))
   }else{
-  showModal(modalDialog(
-    title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir)),
-    footer = modalButton("OK!"),
-    size='m'
-    )) 
+
+  que <- rel_qbank(questions())
+  tdir <- tempfile("edm_pdf"); dir.create(tdir)#pasta temporária conhecida: o .log do LaTeX fica nela
+
+  res <- try(with_qbank(exams2pdf(que,
+    n = input$numquestion,
+    template = file.path(template_dir,c('avaliacao.tex',
+     'solucao.tex')),
+    header = list(ID=getid(),Date=Sys.Date()),
+    name = c('av','av.gab'),
+    dir = exams_dir,
+    tdir = tdir,
+    inputs = sup_inputs(),
+    encoding = "UTF-8")),silent = TRUE)
+
+  if(inherits(res, "try-error")){
+   show_generation_error(title, que,
+    function(f, td) exams2pdf(f, n = 1, dir = tempfile("edm_out"), tdir = td,
+     template = file.path(template_dir, 'avaliacao.tex'), inputs = sup_inputs(), encoding = "UTF-8"),
+    res, tdir)
+  }else{
+   saved_modal()
+  }
+  unlink(tdir, recursive = TRUE)
   }
   })
 })
 
-observeEvent(input$downloadXML,{ 
- withProgress(min=0,max=30,{
+observeEvent(input$downloadXML,{
+ withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
+  lang_br <- identical(input$language, "br")
   que <- rel_qbank(questions())
 
-  with_qbank(exams2moodle(que,
+  res <- try(with_qbank(exams2moodle(que,
    n = input$numquestion,
    dir = exams_dir,
-   encoding = "UTF-8"))
+   encoding = "UTF-8")),silent = TRUE)
 
-  showModal(modalDialog(
-    title = uiOutput("tirefreshapp"),
-    paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir)),
-    footer = modalButton("OK!"),
-    size='m'
-    ))
+  if(inherits(res, "try-error")){
+   show_generation_error(if(lang_br) "Não foi possível gerar o arquivo XML." else "Could not generate the XML file.", que,
+    function(f, td) exams2moodle(f, n = 1, dir = tempfile("edm_out"), tdir = td, encoding = "UTF-8"),
+    res)
+  }else{
+   saved_modal()
+  }
    })
  })
 
@@ -86,22 +128,14 @@ observeEvent(input$downloadOffline,{
     teacher = read_sup('nome.tex', '')))),silent = TRUE)
 
   if(inherits(res,"try-error")){
-   showModal(modalDialog(
-     title = uiOutput("tirefreshapp"),
-     paste0(tr("merrorpdf1"),attr(res,"condition")$message,".",tr("merrorpdf2")),
-     footer = modalButton("OK!"),
-     size='m'
-     ))
+   show_generation_error(if(br) "Não foi possível gerar a prova offline." else "Could not generate the offline exam.", que,
+    function(f, td) exams2offline(f, n = 1, dir = tempfile("edm_out")),
+    res)
   }else{
-   showModal(modalDialog(
-     title = uiOutput("tirefreshapp"),
-     p(paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir))),
+   saved_modal(
      p(paste(basename(res$files), collapse = ", ")),
      p(strong(if(br) paste0("Não envie aos alunos o arquivo ", basename(res$key_file), ": ele contém o gabarito e serve para você recorrigir as provas.")
-      else paste0("Do not send ", basename(res$key_file), " to the students: it contains the answer key, used to regrade the exams."))),
-     footer = modalButton("OK!"),
-     size='m'
-     ))
+      else paste0("Do not send ", basename(res$key_file), " to the students: it contains the answer key, used to regrade the exams."))))
   }
  })
  })
@@ -131,13 +165,15 @@ observeEvent(input$select_button, {
                                      encoding = 'UTF-8')),silent=TRUE)
 
                if("try-error"%in% class(res)){
+                 msg <- attr(res,"condition")$message
+                 hint <- error_hint(msg, identical(input$language, "br"))
                  showModal(modalDialog(
                                        title = uiOutput("tirefreshapp"),
-                                       paste0(tr("merrorhtml1"),attr(res,"condition")[[1]],".",tr("merrorpdf2")),
+                                       p(paste0(tr("merrorhtml1"), msg)),
+                                       if(!is.null(hint)) p(strong(if(identical(input$language, "br")) "Como resolver: " else "How to fix: "), hint),
                                        footer = modalButton("OK!"),
                                        size='m'
-                                       )) 
+                                       ))
                }
  })
-
 

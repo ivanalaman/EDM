@@ -28,9 +28,20 @@ template_dir <- normalizePath('../../template', winslash='/')
 # Com caminhos absolutos esse nome pode passar do limite de 260 caracteres do Windows,
 # por isso as questões são passadas relativas ao questionbank, com ele como diretório de trabalho.
 rel_qbank <- function(que) substring(que, nchar(qbank_dir) + 2)
+
+# O código das questões .Rnw roda no ambiente global (o Sweave faz assim) e pode criar,
+# alterar ou apagar variáveis que o app usa (qbank_dir, translation, ...). Ao terminar,
+# o ambiente global volta ao que era; só a semente aleatória é mantida.
 with_qbank <- function(expr){
   old <- setwd(qbank_dir)
-  on.exit(setwd(old))
+  saved <- as.list(globalenv(), all.names = TRUE)
+  saved[[".Random.seed"]] <- NULL
+  on.exit({
+    setwd(old)
+    new <- setdiff(ls(globalenv(), all.names = TRUE), c(names(saved), ".Random.seed"))
+    rm(list = new, envir = globalenv())
+    for(n in names(saved)) assign(n, saved[[n]], envir = globalenv())
+  })
   expr
 }
 
@@ -59,16 +70,25 @@ write_bank_owner <- function(path, name){
 }
 
 # Versões <= 1.1-1 guardavam o nome do professor apenas nos widgets gerados.
-# Procura no pacote e em ~/EDM/aux_files (caso o usuário tenha copiado a pasta aux_files antiga para lá)
-legacy_owners <- function(file=c('../../aux_files/widgets/current/widgets.r',
-                                 file.path(edm_dir,'aux_files','widgets','current','widgets.r'))){
+# Procura na pasta do app, em ~/EDM/aux_files (caso o usuário tenha copiado a pasta aux_files antiga
+# para lá) e na versão antiga ainda instalada no R (quando a nova roda a partir do código-fonte).
+legacy_widget_files <- function(){
+  installed <- find.package("EDM", quiet = TRUE)
+  unique(c('../../aux_files/widgets/current/widgets.r',
+           file.path(edm_dir,'aux_files','widgets','current','widgets.r'),
+           if(length(installed)) file.path(installed,'aux_files','widgets','current','widgets.r')))
+}
+legacy_owners <- function(file = legacy_widget_files()){
   file <- file[file.exists(file)]
-  if(length(file) == 0) return(character(0))
-  file <- file[1]
-  txt <- paste(readLines(file, warn=FALSE, encoding='UTF-8'), collapse='\n')
-  m <- regmatches(txt, gregexpr("checkboxInput\\('checkquestion[a-z0-9]+',\\s*label='[^']*'", txt))[[1]]
-  setNames(sub(".*label='([^']*)'", "\\1", m),
-           toupper(sub("checkboxInput\\('checkquestion([a-z0-9]+)'.*", "\\1", m)))
+  owners <- character(0)
+  for(f in file){
+    txt <- paste(readLines(f, warn=FALSE, encoding='UTF-8'), collapse='\n')
+    m <- regmatches(txt, gregexpr("checkboxInput\\('checkquestion[a-z0-9]+',\\s*label='[^']*'", txt))[[1]]
+    found <- setNames(sub(".*label='([^']*)'", "\\1", m),
+                      toupper(sub("checkboxInput\\('checkquestion([a-z0-9]+)'.*", "\\1", m)))
+    owners <- c(owners, found[!names(found) %in% names(owners)])#o primeiro arquivo que tem o nome vence
+  }
+  owners
 }
 
 list_banks <- function(path=qbank_dir){
@@ -116,5 +136,6 @@ to_utf8 <- function(que){
 }
 
 source("offline.r", local = TRUE, encoding = "UTF-8")#prova offline (HTML autônomo)
+source("diagnostico.r", local = TRUE, encoding = "UTF-8")#mensagens de erro ao gerar provas
 
 load("../../aux_files/other/translation.bin")
