@@ -2,6 +2,12 @@ tr <- function(text){ # translates text into current language
   sapply(text,function(s) translation[[s]][[input$language]], USE.NAMES=FALSE)
 }
 
+# Linha "onde a pasta está" para as mensagens de criação/atualização
+msg_path <- function(path, label_br = "Pasta criada em:", label_en = "Folder created at:"){
+  p(strong(if(identical(input$language, "br")) label_br else label_en), br(),
+    code(normalizePath(path, winslash = "\\", mustWork = FALSE)))
+}
+
 #output$ini           <- renderText({ tr("inicio")    })
 output$sigla         <- renderText({ tr("gbq")       })
 output$titulo        <- renderText({ tr("titulo")    })

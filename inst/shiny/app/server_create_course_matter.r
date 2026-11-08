@@ -43,6 +43,7 @@
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
     uiOutput("merefreshapp"),
+    msg_path(auxdisc, "Disciplina criada em:", "Course created at:"),
     footer = tagList(
      actionButton('closecreatecc',"Ok!")
      ),
@@ -108,6 +109,7 @@
   showModal(modalDialog(
     title = uiOutput("tirefreshapp"),
     uiOutput("merefreshapp"),
+    msg_path(auxass, "Assunto criado em:", "Subject created at:"),
     footer = tagList(
      actionButton('closecreatecm',"Ok!")
      ),
