@@ -1,4 +1,36 @@
-2026-10-23 vs. 1.2-0  - Ivan Bezerra Allaman <ivanalaman@gmail.com>
+2026-11-09 vs. 1.2-0  - Ivan Bezerra Allaman <ivanalaman@gmail.com>
+  * New: "Offline exam (HTML)" button. Generates one self-contained HTML file
+  per exam version (in ~/EDM/provas) that students take without internet:
+  questions, figures and formulas (MathML) embedded; answers saved in the
+  browser as they are typed (survive power cuts); FINISH shows the grade
+  and right/wrong per question; a verification code (text, QR Code and
+  .txt file) carries the answers. The answer key for the teacher is saved
+  as <name>_gabarito_<id>.json and must NOT be sent to the students.
+  * New: the offline exam starts in full screen and records every exit
+  (switching window or tab, minimizing, Esc, closing and reopening) and the
+  time away; the record goes in the verification code.
+  * New: "Grade offline exams" tab. Paste the students' codes (or load the
+  .txt files or the CSV of a QR Code reader); grades are recomputed with
+  the answer key. Flags invalid codes, missing answer keys, repeated
+  student IDs, on-screen grades that differ from the recomputed ones and
+  exits from the exam. Shows every answer, question by question, with an
+  editable "Teacher's grade" (essays and manual adjustments, saved in
+  ~/EDM/provas/correcao_<id>.json). Grades and answers download as CSV
+  for Excel.
+  * New: when generating an exam fails, the app checks whether LaTeX is
+  available (e.g. disconnected drive) and compiles question by question to
+  show which file failed, the real error (R or LaTeX log) and how to fix it.
+  * Question code (.Rnw) runs in the global environment; the app now
+  restores it after generating exams, so questions cannot overwrite the
+  app's own variables.
+  * Interactive question generator rewritten: backslashes and quotes in
+  alternatives ($\mu$, "...") no longer break the file; right/wrong is a
+  checkbox; "+" keeps what was typed; invalid questions cannot be saved.
+  Fixed typos that broke association and mixed questions.
+  * Messages after creating a bank, course or subject show where the folder
+  was created. Browser tab title is "EDM - Exams Database Manager".
+  * Teacher's name of banks from old installations is also read from the
+  old EDM version still installed in R.
   * Question banks, exam headers (sup) and the .who.txt file are now stored
   outside the package folder, in ~/EDM by default (startEDM(dir = ...) or
   options(EDM.dir = ...) to change). Reinstalling or updating EDM no longer
