@@ -29,14 +29,25 @@ output$corr_panel <- renderUI({
  )
 })
 
-corr_result <- eventReactive(input$corr_run, {
- lang_br <- identical(input$language, "br")
+# Códigos e gabaritos lidos ao clicar em "Corrigir"
+corr_input <- eventReactive(input$corr_run, {
  read_any <- function(p) paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
  text <- c(or_default(input$corr_codes, ""), vapply(or_default(input$corr_code_files$datapath, character(0)), read_any, ""))
  codes <- offline_find_codes(paste(text, collapse = "\n"))
  keys <- offline_load_keys(c(corr_key_files(), or_default(input$corr_keys_upload$datapath, character(0))))
- r <- offline_grade(codes, keys, lang_br)
- r$n_found <- length(codes)
+ list(codes = codes, keys = keys)
+})
+
+# Notas dadas pelo professor; ficam em EDM/provas/correcao_<prova>.json para não se perderem
+corr_manual <- reactiveVal(list())
+observeEvent(corr_input(), {
+ corr_manual(offline_load_manual(exams_dir, names(corr_input()$keys)))
+})
+
+corr_result <- reactive({
+ ci <- corr_input()
+ r <- offline_grade(ci$codes, ci$keys, identical(input$language, "br"), corr_manual())
+ r$n_found <- length(ci$codes)
  r
 })
 
@@ -46,12 +57,15 @@ output$corr_summary <- renderUI({
   return(div(class = "alert alert-warning", Lc("Nenhum código encontrado. Os códigos começam com EDM1.", "No code found. Codes start with EDM1.")))
  sit <- r$grades[[ncol(r$grades)]]
  n_warn <- sum(nzchar(sit))
+ n_pend <- sum(r$grades[[7]], na.rm = TRUE)#coluna "Discursivas pendentes"
  tagList(
   p(strong(Lc(paste0(nrow(r$grades), " aluno(s) corrigido(s)"), paste0(nrow(r$grades), " student(s) graded"))),
    if(r$n_found > r$n_codes) Lc(paste0(" (", r$n_found - r$n_codes, " código(s) repetido(s) ignorado(s))"), paste0(" (", r$n_found - r$n_codes, " repeated code(s) ignored)"))),
   if(n_warn > 0) div(class = "alert alert-danger", Lc(paste0(n_warn, " linha(s) pedem atenção: veja a coluna Situação."), paste0(n_warn, " row(s) need attention: see the Status column."))),
-  helpText(Lc("Nota de 0 a 10 recalculada com o gabarito (as discursivas, marcadas com D, não entram). Q1, Q2...: fração de acerto em cada questão.",
-   "Grade from 0 to 10 recomputed with the answer key (essays, marked D, are not included). Q1, Q2...: fraction correct in each question.")),
+  if(n_pend > 0) div(class = "alert alert-info", Lc(paste0(n_pend, " questão(ões) discursiva(s) ainda sem nota: dê a nota na tabela de respostas em texto, mais abaixo."),
+   paste0(n_pend, " essay question(s) still ungraded: grade them in the text answers table below."))),
+  helpText(Lc("Nota de 0 a 10 recalculada com o gabarito e com as notas que você deu. Discursivas ainda sem nota (D) não entram. Q1, Q2...: fração de acerto em cada questão.",
+   "Grade from 0 to 10 recomputed with the answer key and the grades you gave. Essays not yet graded (D) are not included. Q1, Q2...: fraction correct in each question.")),
   downloadButton("corr_download_grades", Lc("Baixar notas (Excel/CSV)", "Download grades (Excel/CSV)")),
   br(), br()
  )
@@ -72,17 +86,45 @@ output$corr_texts_title <- renderUI({
  r <- corr_result()
  req(nrow(r$texts) > 0)
  tagList(br(),
-  h4(Lc("Respostas em texto (para conferir)", "Text answers (to check)")),
-  helpText(Lc("Respostas de texto são comparadas com a esperada de forma exata (ignorando maiúsculas e espaços). Confira estas e as discursivas, e ajuste a nota se for o caso.",
-   "Text answers are compared exactly with the expected one (ignoring case and spaces). Check these and the essays, and adjust the grade if needed.")),
+  h4(Lc("Respostas em texto: discursivas e texto curto", "Text answers: essays and short text")),
+  helpText(Lc("Para dar ou ajustar a nota, clique duas vezes na célula da coluna \"Nota do professor\" e digite um valor de 0 a 1 (1 = questão ou lacuna inteira, 0,5 = metade). Apague o valor para voltar à correção automática. As notas são salvas sozinhas e a tabela de notas é recalculada.",
+   "To give or adjust a grade, double-click the cell in the \"Teacher's grade\" column and type a value from 0 to 1 (1 = whole question or blank, 0.5 = half). Clear the value to go back to the automatic grade. Grades are saved automatically and the grades table is recomputed.")),
   downloadButton("corr_download_texts", Lc("Baixar respostas em texto (Excel/CSV)", "Download text answers (Excel/CSV)")),
   br(), br())
 })
 
+# Desenhada só ao clicar em "Corrigir"; as notas digitadas atualizam a tabela sem redesenhá-la
+# (assim a página e a ordenação não voltam ao início a cada nota)
 output$corr_texts <- DT::renderDataTable({
- r <- corr_result()
+ corr_input()
+ r <- isolate(corr_result())
  req(nrow(r$texts) > 0)
- DT::datatable(r$texts, rownames = FALSE, options = list(pageLength = 25, scrollX = TRUE))
+ nc <- ncol(r$texts)
+ DT::datatable(r$texts, rownames = FALSE,
+  editable = list(target = "cell", disable = list(columns = seq_len(nc - 1) - 1)),
+  options = list(pageLength = 25, scrollX = TRUE))
+})
+
+corr_texts_proxy <- DT::dataTableProxy("corr_texts")
+
+observeEvent(input$corr_texts_cell_edit, {
+ e <- input$corr_texts_cell_edit
+ r <- corr_result()
+ key <- r$text_keys[e$row, ]
+ v <- trimws(as.character(e$value))
+ num <- offline_number(v)
+ if(nzchar(v) && (is.na(num) || num < 0 || num > 1)){
+  showNotification(Lc("Digite um valor de 0 a 1 (por exemplo 0,5).", "Type a value from 0 to 1 (e.g. 0.5)."), type = "error")
+ } else {
+  man <- corr_manual()
+  vals <- man[[key$prova]]
+  if(is.null(vals)) vals <- numeric(0)
+  if(nzchar(v)) vals[key$chave] <- num else vals <- vals[names(vals) != key$chave]
+  man[[key$prova]] <- vals
+  corr_manual(man)
+  offline_save_manual(exams_dir, key$prova, vals)
+ }
+ DT::replaceData(corr_texts_proxy, corr_result()$texts, resetPaging = FALSE, rownames = FALSE)
 })
 
 output$corr_download_grades <- downloadHandler(

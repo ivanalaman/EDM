@@ -212,9 +212,33 @@ offline_load_keys <- function(files){
  keys
 }
 
+# Chave de uma nota dada pelo professor dentro de uma prova: "matrícula|versão|questão" (ex.: "123|1|7a")
+offline_manual_key <- function(matricula, versao, questao) paste(matricula, versao, questao, sep = "|")
+
+# Notas do professor (discursivas e ajustes de texto curto), uma lista por prova:
+# manual[["<id da prova>"]] = c("<matrícula|versão|questão>" = fração de 0 a 1, ...)
+offline_manual_file <- function(dir, id) file.path(dir, paste0("correcao_", id, ".json"))
+offline_load_manual <- function(dir, ids){
+ out <- list()
+ for(id in unique(ids)){
+  f <- offline_manual_file(dir, id)
+  if(file.exists(f)){
+   v <- tryCatch(unlist(jsonlite::fromJSON(f, simplifyVector = FALSE)), error = function(e) NULL)
+   if(length(v)) out[[id]] <- vapply(v, as.numeric, numeric(1))
+  }
+ }
+ out
+}
+offline_save_manual <- function(dir, id, values){
+ writeLines(as.character(jsonlite::toJSON(as.list(values), auto_unbox = TRUE, digits = NA, pretty = TRUE)),
+  offline_manual_file(dir, id), useBytes = TRUE)
+}
+
 # Corrige os códigos com os gabaritos. Devolve a tabela de notas e a de respostas em texto
 # (para o professor conferir as respostas abertas e as de texto curto).
-offline_grade <- function(codes, keys, lang_br = TRUE){
+# manual: notas do professor (ver offline_load_manual); substituem a correção automática
+# das respostas de texto e dão nota às discursivas.
+offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
  L <- function(pt, en) if(lang_br) pt else en
  codes <- unique(codes)#o mesmo QR lido duas vezes conta uma vez
  rows <- list(); texts <- list()
@@ -237,33 +261,54 @@ offline_grade <- function(codes, keys, lang_br = TRUE){
    next
   }
   qs <- ver[[1]]$questions
-  earned <- 0; total <- 0; per <- list()
+  man <- manual[[x$e]]
+  get_manual <- function(q){
+   v <- if(is.null(man)) NA else man[offline_manual_key(base$matricula, base$versao, q)]
+   if(length(v) == 0) NA_real_ else unname(as.numeric(v))
+  }
+  # earned/total: com as notas do professor; auto: só a correção automática (é o que o aluno viu na tela)
+  earned <- 0; total <- 0; earned_auto <- 0; total_auto <- 0; pending <- 0; per <- list()
   for(i in seq_along(qs)){
    k <- qs[[i]]$key; a <- offline_part(x$a, i); pts <- as.numeric(qs[[i]]$points)
-   f <- offline_score(k, a)
+   f_auto <- offline_score(k, a)
+   if(k$t == "c"){
+    f <- mean(vapply(seq_along(k$p), function(j){
+     s <- offline_score(k$p[[j]], offline_part(a, j)); if(is.na(s)) s <- 0
+     m <- if(k$p[[j]]$t == "t") get_manual(paste0(i, letters[j])) else NA
+     if(is.na(m)) s else m }, numeric(1)))
+   } else if(k$t %in% c("t", "e")){
+    m <- get_manual(as.character(i))
+    f <- if(is.na(m)) f_auto else m
+   } else f <- f_auto
    per[[i]] <- f
-   if(!is.na(f)){ earned <- earned + f * pts; total <- total + pts }
+   if(!is.na(f_auto)){ earned_auto <- earned_auto + f_auto * pts; total_auto <- total_auto + pts }
+   if(!is.na(f)){ earned <- earned + f * pts; total <- total + pts } else pending <- pending + 1
    # respostas de texto: discursivas e texto curto (inclusive partes de cloze)
    parts <- if(k$t == "c") k$p else list(k)
    for(j in seq_along(parts)){
     pk <- parts[[j]]
     if(!pk$t %in% c("t", "e")) next
     pa <- if(k$t == "c") offline_part(a, j) else a
+    q <- if(k$t == "c") paste0(i, letters[j]) else as.character(i)
     texts[[length(texts) + 1]] <- list(nome = base$nome, matricula = base$matricula, versao = base$versao,
-     questao = if(k$t == "c") paste0(i, letters[j]) else as.character(i),
+     questao = q,
      resposta = if(is.null(pa)) "" else as.character(pa)[1],
      esperada = if(pk$t == "e") L("(discursiva)", "(essay)") else as.character(pk$c),
-     automatica = if(pk$t == "e") NA else offline_score(pk, pa))
+     automatica = if(pk$t == "e") NA else offline_score(pk, pa),
+     professor = get_manual(q),
+     prova = base$prova, chave = offline_manual_key(base$matricula, base$versao, q))
    }
   }
   nota <- if(total > 0) round(10 * earned / total, 2) else NA
-  rows[[length(rows) + 1]] <- c(base, list(nota = nota, questoes = per, situacao = ""))
+  nota_auto <- if(total_auto > 0) round(10 * earned_auto / total_auto, 2) else NA
+  rows[[length(rows) + 1]] <- c(base, list(nota = nota, nota_auto = nota_auto, pendentes = pending, questoes = per, situacao = ""))
  }
 
  # situações que pedem atenção do professor
  for(r in seq_along(rows)){
   w <- rows[[r]]$situacao
-  if(!nzchar(w) && !is.na(rows[[r]]$nota) && !is.na(rows[[r]]$nota_tela) && abs(rows[[r]]$nota - rows[[r]]$nota_tela) > 0.011)
+  # compara com a correção automática: os ajustes do professor não contam como diferença
+  if(!nzchar(w) && !is.null(rows[[r]]$nota_auto) && !is.na(rows[[r]]$nota_auto) && !is.na(rows[[r]]$nota_tela) && abs(rows[[r]]$nota_auto - rows[[r]]$nota_tela) > 0.011)
    w <- L("nota da tela diferente da recalculada (verificar)", "on-screen grade differs from recomputed grade (check)")
   rows[[r]]$situacao <- w
  }
@@ -280,6 +325,7 @@ offline_grade <- function(codes, keys, lang_br = TRUE){
   Concluida = vapply(rows, `[[`, "", "concluida"),
   Nota = vapply(rows, function(r) as.numeric(r$nota), numeric(1)),
   Nota_tela = vapply(rows, function(r) as.numeric(r$nota_tela), numeric(1)),
+  Pendentes = vapply(rows, function(r) as.integer(if(is.null(r$pendentes)) NA else r$pendentes), integer(1)),
   stringsAsFactors = FALSE)
  for(i in seq_len(nq)){
   tab[[paste0("Q", i)]] <- vapply(rows, function(r){
@@ -288,8 +334,8 @@ offline_grade <- function(codes, keys, lang_br = TRUE){
   }, character(1))
  }
  tab$Situacao <- vapply(rows, `[[`, "", "situacao")
- names(tab)[c(2, 3, 4, 6, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Situação")
-  else c("Student ID", "Version", "Finished at", "On-screen grade", "Status")
+ names(tab)[c(2, 3, 4, 6, 7, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Discursivas pendentes", "Situação")
+  else c("Student ID", "Version", "Finished at", "On-screen grade", "Pending essays", "Status")
  if(!lang_br) names(tab)[c(1, 5)] <- c("Name", "Grade")
 
  txt <- if(length(texts) == 0) data.frame() else data.frame(
@@ -300,10 +346,14 @@ offline_grade <- function(codes, keys, lang_br = TRUE){
   Resposta = vapply(texts, `[[`, "", "resposta"),
   Esperada = vapply(texts, `[[`, "", "esperada"),
   Automatica = vapply(texts, function(t) as.numeric(t$automatica), numeric(1)),
+  Professor = vapply(texts, function(t) as.numeric(t$professor), numeric(1)),
   stringsAsFactors = FALSE)
- if(nrow(txt) > 0) names(txt) <- if(lang_br) c("Nome", "Matrícula", "Versão", "Questão", "Resposta do aluno", "Resposta esperada", "Pontuação automática")
-  else c("Name", "Student ID", "Version", "Question", "Student answer", "Expected answer", "Automatic score")
- list(grades = tab, texts = txt, n_codes = length(codes))
+ if(nrow(txt) > 0) names(txt) <- if(lang_br) c("Nome", "Matrícula", "Versão", "Questão", "Resposta do aluno", "Resposta esperada", "Pontuação automática", "Nota do professor")
+  else c("Name", "Student ID", "Version", "Question", "Student answer", "Expected answer", "Automatic score", "Teacher's grade")
+ # prova e chave de cada linha de texto, para gravar a nota que o professor digitar
+ text_keys <- data.frame(prova = vapply(texts, function(t) as.character(t$prova), character(1)),
+  chave = vapply(texts, function(t) as.character(t$chave), character(1)), stringsAsFactors = FALSE)
+ list(grades = tab, texts = txt, text_keys = text_keys, n_codes = length(codes))
 }
 
 # CSV para o Excel em português (separador ";", vírgula decimal, UTF-8 com BOM para os acentos)
