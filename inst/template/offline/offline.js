@@ -22,7 +22,18 @@
       code_title: "Código de verificação", code_help: "Entregue este código ao professor (copiando o texto, mostrando o QR Code ou enviando o arquivo). A nota oficial é a recorrigida pelo professor.",
       copy: "Copiar código", copied: "Código copiado!", download: "Baixar arquivo de resposta",
       qr_too_long: "As respostas são longas demais para o QR Code. Use o código em texto ou o arquivo.",
-      concluded_at: "Prova concluída em"
+      concluded_at: "Prova concluída em",
+      start_title: "Antes de começar",
+      start_text: "Ao iniciar, a prova ocupa a tela inteira. Não saia da prova (minimizar, trocar de janela ou de aba, apertar Esc ou fechar o navegador) até clicar em CONCLUIR: cada saída é registrada, com o tempo que você ficou fora, e enviada ao professor junto com as suas respostas.",
+      start_btn: "Iniciar prova",
+      reopen_title: "A prova foi fechada e reaberta",
+      reopen_text: "Isso foi registrado como uma saída da prova. Suas respostas foram mantidas.",
+      continue_btn: "Continuar prova",
+      away_title: "Você saiu da prova",
+      away_text: "Esta saída foi registrada e será informada ao professor. Saídas registradas até agora: ",
+      back_btn: "Voltar à prova",
+      exits: "Saídas da prova registradas: ",
+      away_time: "tempo fora: "
     },
     en: {
       version: "Version", name: "Full name", id: "Student ID", points: "pt",
@@ -37,7 +48,18 @@
       code_title: "Verification code", code_help: "Give this code to your teacher (copy the text, show the QR Code or send the file). The official grade is the one recomputed by the teacher.",
       copy: "Copy code", copied: "Code copied!", download: "Download answer file",
       qr_too_long: "The answers are too long for a QR Code. Use the text code or the file.",
-      concluded_at: "Exam finished on"
+      concluded_at: "Exam finished on",
+      start_title: "Before you start",
+      start_text: "When you start, the exam fills the whole screen. Do not leave the exam (minimize, switch window or tab, press Esc or close the browser) until you click FINISH: every exit is recorded, with the time you were away, and sent to the teacher with your answers.",
+      start_btn: "Start exam",
+      reopen_title: "The exam was closed and reopened",
+      reopen_text: "This was recorded as an exit from the exam. Your answers were kept.",
+      continue_btn: "Continue exam",
+      away_title: "You left the exam",
+      away_text: "This exit was recorded and will be reported to the teacher. Exits recorded so far: ",
+      back_btn: "Back to the exam",
+      exits: "Exits from the exam recorded: ",
+      away_time: "time away: "
     }
   };
   var T = TXT[D.lang] || TXT.br;
@@ -65,6 +87,8 @@
     catch (e) { canSave = false; }
   }
   var state = load() || { nome: "", matricula: "", answers: {}, concluded: false };
+  // registro de saídas: n = saídas (inclui fechar a prova), t = ms fora, r = vezes que foi reaberta
+  if (!state.log) state.log = { n: 0, t: 0, r: 0 };
 
   /* ---------------- correção ---------------- */
   function toNumber(x) {
@@ -134,7 +158,8 @@
   function makeCode(r) {
     var payload = { e: D.exam.id, v: D.exam.version, n: state.nome, m: state.matricula,
                     a: D.questions.map(function (q, i) { return state.answers[i] === undefined ? null : state.answers[i]; }),
-                    s: Math.round(r.grade * 100) / 100, d: state.concludedAt };
+                    s: Math.round(r.grade * 100) / 100, d: state.concludedAt,
+                    x: [state.log.n, Math.round(state.log.t / 1000), state.log.r] };
     var body = b64url(JSON.stringify(payload));
     return "EDM1." + body + "." + fnv1a(body);
   }
@@ -265,6 +290,8 @@
       el("div", { text: state.nome + " — " + T.id + " " + state.matricula }),
       el("div", { "class": "edm-meta", text: T.concluded_at + " " + new Date(state.concludedAt).toLocaleString(D.lang === "br" ? "pt-BR" : "en-US") }),
       el("div", { "class": "edm-grade", id: "edm-grade", text: T.grade + ": " + fmt(r.grade) + " " + T.of + " 10" }),
+      el("div", { "class": "edm-meta", id: "edm-exits", text: T.exits + state.log.n +
+        (state.log.n > 0 ? " (" + T.away_time + duration(state.log.t) + ")" : "") }),
       r.per.some(function (p) { return p.status === "manual"; }) ? el("div", { "class": "edm-meta", text: T.manual_note }) : null,
       chips,
       el("h3", { text: T.code_title }),
@@ -275,13 +302,92 @@
     res.scrollIntoView();
   }
 
+  /* ---------------- tela cheia e registro de saídas ----------------
+   * Uma página não consegue impedir que o aluno saia (minimizar, Alt+Tab, Esc, fechar).
+   * Ela detecta a saída, cobre as questões com um aviso e registra quantas vezes e por
+   * quanto tempo; o registro vai no código de verificação para o professor. */
+  var monitoring = false, ignoreUntil = 0, guard = null;
+  function now() { return Date.now(); }
+  function duration(ms) {
+    var s = Math.round(ms / 1000), m = Math.floor(s / 60);
+    return m > 0 ? m + " min " + (s % 60) + " s" : s + " s";
+  }
+  function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function enterFullscreen() {
+    var e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+    if (!f) return;
+    try { var p = f.call(e); if (p && p.catch) p.catch(function () {}); } catch (err) {}
+  }
+  function exitFullscreen() {
+    var f = document.exitFullscreen || document.webkitExitFullscreen;
+    if (f && isFullscreen()) { try { var p = f.call(document); if (p && p.catch) p.catch(function () {}); } catch (err) {} }
+  }
+  function leave() {
+    if (!monitoring || state.concluded || now() < ignoreUntil || state.awayStart) return;
+    state.awayStart = now();
+    // com o aviso ainda aberto o aluno não voltou às questões: é a mesma saída (só soma o tempo)
+    if (!guard) {
+      state.log.n++;
+      showGuard(T.away_title, T.away_text + state.log.n, T.back_btn);
+    }
+    save();
+  }
+  function back() {
+    if (!state.awayStart) return;
+    state.log.t += Math.max(0, now() - state.awayStart);
+    state.awayStart = null;
+    save();
+  }
+  function showGuard(title, text, button) {
+    if (guard) guard.parentNode.removeChild(guard);
+    var btn = el("button", { type: "button", "class": "edm-primary", id: "edm-guard-btn", text: button });
+    btn.addEventListener("click", function () {
+      enterFullscreen();
+      back();
+      monitoring = true;
+      state.started = true;
+      state.lastSeen = now();
+      save();
+      guard.parentNode.removeChild(guard); guard = null;
+    });
+    guard = el("div", { "class": "edm-guard", id: "edm-guard" }, [
+      el("div", { "class": "edm-guard-box" }, [el("h2", { text: title }), el("p", { text: text }), btn])]);
+    document.body.appendChild(guard);
+  }
+  function startMonitor() {
+    document.addEventListener("visibilitychange", function () { if (document.hidden) leave(); else back(); });
+    window.addEventListener("blur", leave);
+    window.addEventListener("focus", back);
+    var onFs = function () { if (!isFullscreen()) leave(); };
+    document.addEventListener("fullscreenchange", onFs);
+    document.addEventListener("webkitfullscreenchange", onFs);
+    // marca de tempo para saber quanto tempo a prova ficou fechada, se for fechada
+    setInterval(function () { if (monitoring && !state.awayStart && !state.concluded) { state.lastSeen = now(); save(); } }, 5000);
+    if (state.started) {
+      // a prova já tinha começado: foi fechada (ou a energia caiu) e reaberta
+      state.log.r++;
+      if (!state.awayStart) { state.log.n++; state.awayStart = state.lastSeen || now(); }
+      save();
+      showGuard(T.reopen_title, T.reopen_text, T.continue_btn);
+    } else {
+      showGuard(T.start_title, T.start_text, T.start_btn);
+    }
+  }
+
   function finish(warn) {
     if (!state.nome.trim() || !state.matricula.trim()) { warn.textContent = T.need_id; return; }
     var r = grade(), blanks = r.per.filter(function (p) { return p.status === "blank"; }).length;
-    if (!window.confirm((blanks > 0 ? blanks + T.unanswered + "\n\n" : "") + T.confirm)) return;
+    // a janela de confirmação tira o foco da página: não contar isso como saída
+    ignoreUntil = now() + 60000;
+    var yes = window.confirm((blanks > 0 ? blanks + T.unanswered + "\n\n" : "") + T.confirm);
+    ignoreUntil = now() + 1000;
+    if (!yes) return;
+    monitoring = false;
+    back();
     state.concluded = true;
     state.concludedAt = new Date().toISOString();
     save();
+    exitFullscreen();//navegação liberada depois de concluir
     inputs.forEach(function (n) { n.disabled = true; });
     document.getElementById("edm-actions").style.display = "none";
     renderResult(document.getElementById("edm-app"));
@@ -308,7 +414,7 @@
     savedNote = el("div", { "class": "edm-save" });
     app.appendChild(el("div", { "class": "edm-card edm-actions", id: "edm-actions" }, [btn, warn, savedNote]));
     if (state.concluded) { document.getElementById("edm-actions").style.display = "none"; renderResult(app); }
-    else { save(); showSaved(); }
+    else { save(); showSaved(); startMonitor(); }
   }
 
   document.title = D.exam.title + " — " + T.version + " " + D.exam.version;

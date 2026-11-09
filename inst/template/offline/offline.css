@@ -88,6 +88,18 @@ button:disabled { opacity: .5; cursor: default; }
 .edm-code-box textarea { flex: 1 1 320px; min-height: 120px; font-family: Consolas, monospace; font-size: .8em; word-break: break-all; }
 .edm-qr svg { width: 220px; height: 220px; background: #fff; }
 .edm-code-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+/* aviso que cobre a prova: antes de iniciar e quando o aluno sai da tela */
+.edm-guard {
+  position: fixed; inset: 0; z-index: 1000;
+  background: #1f2328;/* opaco: as questões não podem ser lidas por trás do aviso */
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.edm-guard-box {
+  background: var(--cartao); border-radius: 10px; max-width: 560px; width: 100%;
+  padding: 24px 28px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+}
+.edm-guard-box h2 { margin: 0 0 12px; }
+.edm-guard-box p { margin: 0 0 20px; color: var(--suave); }
 @media print {
   body { background: #fff; }
   .edm-actions, .edm-code-buttons { display: none; }

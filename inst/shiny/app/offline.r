@@ -234,6 +234,13 @@ offline_show_expected <- function(k, lang_br = TRUE){
   as.character(k$c))
 }
 
+# "2 min 5 s" a partir de segundos
+offline_duration <- function(sec){
+ sec <- round(as.numeric(sec))
+ if(is.na(sec)) return("")
+ if(sec >= 60) paste0(sec %/% 60, " min ", sec %% 60, " s") else paste0(sec, " s")
+}
+
 # Chave de uma nota dada pelo professor dentro de uma prova: "matrícula|versão|questão" (ex.: "123|1|7a")
 offline_manual_key <- function(matricula, versao, questao) paste(matricula, versao, questao, sep = "|")
 
@@ -275,7 +282,9 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   ver <- if(is.null(g)) NULL else Filter(function(v) identical(as.integer(v$version), as.integer(x$v)), g$versions)
   base <- list(nome = as.character(x$n), matricula = as.character(x$m), prova = x$e, versao = as.integer(x$v),
    concluida = if(is.null(x$d)) "" else format(as.POSIXct(x$d, format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC"), tz = "", "%d/%m/%Y %H:%M"),
-   nota_tela = as.numeric(x$s))
+   nota_tela = as.numeric(x$s),
+   # registro de saídas da prova: [saídas, segundos fora, reaberturas] (códigos antigos não têm)
+   log = if(is.null(x$x)) NULL else as.numeric(unlist(x$x)))
   if(length(ver) == 0){
    rows[[length(rows) + 1]] <- c(base, list(nota = NA, questoes = list(),
     situacao = if(is.null(g)) L(paste0("gabarito da prova ", x$e, " não encontrado"), paste0("answer key for exam ", x$e, " not found"))
@@ -334,6 +343,14 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
    w <- L("nota da tela diferente da recalculada (verificar)", "on-screen grade differs from recomputed grade (check)")
   rows[[r]]$situacao <- w
  }
+ for(r in seq_along(rows)){
+  lg <- rows[[r]]$log
+  if(length(lg) == 3 && lg[1] > 0){
+   msg <- L(paste0("saiu da prova ", lg[1], " vez(es)", if(lg[3] > 0) paste0(" (fechou e reabriu ", lg[3], ")") else "", ", ", offline_duration(lg[2]), " fora"),
+    paste0("left the exam ", lg[1], " time(s)", if(lg[3] > 0) paste0(" (closed and reopened ", lg[3], ")") else "", ", ", offline_duration(lg[2]), " away"))
+   rows[[r]]$situacao <- paste(c(rows[[r]]$situacao[nzchar(rows[[r]]$situacao)], msg), collapse = "; ")
+  }
+ }
  ids <- vapply(rows, function(r) paste(r$prova, r$matricula), character(1))
  dup <- ids %in% ids[duplicated(ids)] & vapply(rows, function(r) nzchar(r$matricula), logical(1))
  for(r in which(dup)) rows[[r]]$situacao <- paste(c(rows[[r]]$situacao[nzchar(rows[[r]]$situacao)],
@@ -348,6 +365,8 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   Nota = vapply(rows, function(r) as.numeric(r$nota), numeric(1)),
   Nota_tela = vapply(rows, function(r) as.numeric(r$nota_tela), numeric(1)),
   Pendentes = vapply(rows, function(r) as.integer(if(is.null(r$pendentes)) NA else r$pendentes), integer(1)),
+  Saidas = vapply(rows, function(r) if(length(r$log) == 3) as.integer(r$log[1]) else NA_integer_, integer(1)),
+  Tempo_fora = vapply(rows, function(r) if(length(r$log) == 3) offline_duration(r$log[2]) else "", character(1)),
   stringsAsFactors = FALSE)
  for(i in seq_len(nq)){
   tab[[paste0("Q", i)]] <- vapply(rows, function(r){
@@ -356,8 +375,8 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   }, character(1))
  }
  tab$Situacao <- vapply(rows, `[[`, "", "situacao")
- names(tab)[c(2, 3, 4, 6, 7, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Discursivas pendentes", "Situação")
-  else c("Student ID", "Version", "Finished at", "On-screen grade", "Pending essays", "Status")
+ names(tab)[c(2, 3, 4, 6, 7, 8, 9, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Discursivas pendentes", "Saídas", "Tempo fora", "Situação")
+  else c("Student ID", "Version", "Finished at", "On-screen grade", "Pending essays", "Exits", "Time away", "Status")
  if(!lang_br) names(tab)[c(1, 5)] <- c("Name", "Grade")
 
  txt <- if(length(texts) == 0) data.frame() else data.frame(
