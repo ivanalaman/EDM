@@ -19,6 +19,7 @@ shinyUI(
      #tabPanel(uiOutput("envbanco")),
      source("ui_prog_quizz.r",local=TRUE)$value,
      source("ui_use_bd.r",local=TRUE)$value,
+     source("ui_correct_offline.r",local=TRUE)$value,
      source("ui_update_bd.r",local=TRUE)$value, 
      tabPanel(uiOutput("tutorial"),
       uiOutput("up_guide")),

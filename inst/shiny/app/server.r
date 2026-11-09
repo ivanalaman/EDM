@@ -18,6 +18,10 @@ shinyServer(function(input,output,session){
 
  source("server_prog_quizz.r",local=TRUE)$value
 
+ #+++++++++++++       Grading offline exams (codes + key)        +++++++++++++++#
+
+ source("server_correct_offline.r",local=TRUE)$value
+
  observe({
 
   shinyjs::toggleState("gerarb", input$yourname!="Achim Zeileis" && toupper(input$text)!="ACZ" && grepl("^[A-Za-z0-9]{3}$",input$text))

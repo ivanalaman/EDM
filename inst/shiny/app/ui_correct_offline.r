@@ -1,0 +1,11 @@
+tabPanel(uiOutput("tcorrigir"),
+ fluidRow(
+  column(4,
+   uiOutput("corr_panel")),
+  column(8,
+   uiOutput("corr_summary"),
+   DT::dataTableOutput("corr_grades"),
+   uiOutput("corr_texts_title"),
+   DT::dataTableOutput("corr_texts"))
+ )
+)

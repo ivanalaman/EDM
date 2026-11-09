@@ -1,0 +1,96 @@
+#+++++++++++++ Corrigir prova offline ++++++++++++++#
+# O professor cola os códigos de verificação dos alunos (ou carrega os .txt / o CSV do leitor
+# de QR Code); cada código é recorrigido com o gabarito da prova (<nome>_gabarito_<id>.json).
+
+Lc <- function(pt, en) if(identical(input$language, "br")) pt else en
+
+output$tcorrigir <- renderText(Lc("Corrigir prova offline", "Grade offline exams"))
+
+# gabaritos guardados em EDM/provas (o id da prova vem dentro de cada código)
+corr_key_files <- function() list.files(exams_dir, pattern = "_gabarito_[0-9a-f]+\\.json$", full.names = TRUE)
+
+output$corr_panel <- renderUI({
+ found <- corr_key_files()
+ wellPanel(style = "overflow-wrap:anywhere",#caminhos longos quebram a linha em vez de sair do painel
+  h4(Lc("1. Gabaritos", "1. Answer keys")),
+  if(length(found) > 0)
+   helpText(Lc(paste0(length(found), " gabarito(s) encontrado(s) em ", normalizePath(exams_dir), ". O gabarito certo é escolhido pelo número da prova que vem no código."),
+    paste0(length(found), " answer key(s) found in ", normalizePath(exams_dir), ". The right key is chosen by the exam number inside each code.")))
+  else helpText(Lc(paste0("Nenhum gabarito em ", normalizePath(exams_dir), ". Carregue o arquivo prova_gabarito_<número>.json abaixo."),
+   paste0("No answer key in ", normalizePath(exams_dir), ". Load the exam_gabarito_<number>.json file below."))),
+  fileInput("corr_keys_upload", Lc("Outros gabaritos (.json), se estiverem em outra pasta:", "Other answer keys (.json), if stored elsewhere:"),
+   multiple = TRUE, accept = ".json", buttonLabel = Lc("Procurar...", "Browse..."), placeholder = ""),
+  h4(Lc("2. Códigos dos alunos", "2. Students' codes")),
+  textAreaInput("corr_codes", Lc("Cole os códigos (um por linha, ou o conteúdo do CSV do leitor de QR Code):", "Paste the codes (one per line, or the content of the QR reader's CSV):"),
+   value = or_default(isolate(input$corr_codes), ""), rows = 8, width = "100%", placeholder = "EDM1...."),
+  fileInput("corr_code_files", Lc("ou carregue arquivos de resposta (.txt) / CSV do leitor de QR Code:", "or load answer files (.txt) / QR reader CSV:"),
+   multiple = TRUE, accept = c(".txt", ".csv"), buttonLabel = Lc("Procurar...", "Browse..."), placeholder = ""),
+  actionButton("corr_run", Lc("Corrigir", "Grade"), icon = icon("check"), class = "btn-primary")
+ )
+})
+
+corr_result <- eventReactive(input$corr_run, {
+ lang_br <- identical(input$language, "br")
+ read_any <- function(p) paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+ text <- c(or_default(input$corr_codes, ""), vapply(or_default(input$corr_code_files$datapath, character(0)), read_any, ""))
+ codes <- offline_find_codes(paste(text, collapse = "\n"))
+ keys <- offline_load_keys(c(corr_key_files(), or_default(input$corr_keys_upload$datapath, character(0))))
+ r <- offline_grade(codes, keys, lang_br)
+ r$n_found <- length(codes)
+ r
+})
+
+output$corr_summary <- renderUI({
+ r <- corr_result()
+ if(r$n_found == 0)
+  return(div(class = "alert alert-warning", Lc("Nenhum código encontrado. Os códigos começam com EDM1.", "No code found. Codes start with EDM1.")))
+ sit <- r$grades[[ncol(r$grades)]]
+ n_warn <- sum(nzchar(sit))
+ tagList(
+  p(strong(Lc(paste0(nrow(r$grades), " aluno(s) corrigido(s)"), paste0(nrow(r$grades), " student(s) graded"))),
+   if(r$n_found > r$n_codes) Lc(paste0(" (", r$n_found - r$n_codes, " código(s) repetido(s) ignorado(s))"), paste0(" (", r$n_found - r$n_codes, " repeated code(s) ignored)"))),
+  if(n_warn > 0) div(class = "alert alert-danger", Lc(paste0(n_warn, " linha(s) pedem atenção: veja a coluna Situação."), paste0(n_warn, " row(s) need attention: see the Status column."))),
+  helpText(Lc("Nota de 0 a 10 recalculada com o gabarito (as discursivas, marcadas com D, não entram). Q1, Q2...: fração de acerto em cada questão.",
+   "Grade from 0 to 10 recomputed with the answer key (essays, marked D, are not included). Q1, Q2...: fraction correct in each question.")),
+  downloadButton("corr_download_grades", Lc("Baixar notas (Excel/CSV)", "Download grades (Excel/CSV)")),
+  br(), br()
+ )
+})
+
+output$corr_grades <- DT::renderDataTable({
+ r <- corr_result()
+ req(nrow(r$grades) > 0)
+ g <- r$grades
+ sit <- names(g)[ncol(g)]
+ DT::formatStyle(
+  DT::formatRound(DT::datatable(g, rownames = FALSE, options = list(pageLength = 50, scrollX = TRUE)),
+   c(5, 6), digits = 2, dec.mark = Lc(",", ".")),
+  sit, target = "row", backgroundColor = DT::styleEqual("", "transparent", default = "#fdecea"))
+})
+
+output$corr_texts_title <- renderUI({
+ r <- corr_result()
+ req(nrow(r$texts) > 0)
+ tagList(br(),
+  h4(Lc("Respostas em texto (para conferir)", "Text answers (to check)")),
+  helpText(Lc("Respostas de texto são comparadas com a esperada de forma exata (ignorando maiúsculas e espaços). Confira estas e as discursivas, e ajuste a nota se for o caso.",
+   "Text answers are compared exactly with the expected one (ignoring case and spaces). Check these and the essays, and adjust the grade if needed.")),
+  downloadButton("corr_download_texts", Lc("Baixar respostas em texto (Excel/CSV)", "Download text answers (Excel/CSV)")),
+  br(), br())
+})
+
+output$corr_texts <- DT::renderDataTable({
+ r <- corr_result()
+ req(nrow(r$texts) > 0)
+ DT::datatable(r$texts, rownames = FALSE, options = list(pageLength = 25, scrollX = TRUE))
+})
+
+output$corr_download_grades <- downloadHandler(
+ filename = function() paste0(Lc("notas_", "grades_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
+ content = function(file) write_csv_excel(corr_result()$grades, file, identical(input$language, "br"))
+)
+
+output$corr_download_texts <- downloadHandler(
+ filename = function() paste0(Lc("respostas_texto_", "text_answers_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
+ content = function(file) write_csv_excel(corr_result()$texts, file, identical(input$language, "br"))
+)

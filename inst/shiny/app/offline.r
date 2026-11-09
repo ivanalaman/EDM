@@ -147,5 +147,169 @@ offline_decode <- function(code){
  if(offline_fnv1a(p[2]) != p[3]) stop("código corrompido (dígito verificador não confere)")
  b64 <- chartr("-_", "+/", p[2])
  b64 <- paste0(b64, strrep("=", (4 - nchar(b64) %% 4) %% 4))
- jsonlite::fromJSON(rawToChar(jsonlite::base64_dec(b64)), simplifyVector = FALSE)
+ json <- rawToChar(jsonlite::base64_dec(b64))
+ Encoding(json) <- "UTF-8"
+ jsonlite::fromJSON(json, simplifyVector = FALSE)
+}
+
+#++++++++++++++ Correção pelo professor ++++++++++++++#
+# As funções abaixo repetem as regras de correção do offline.js (score, isBlank, toNumber,
+# normText). Se uma mudar, a outra tem que mudar junto, senão a nota recalculada não bate
+# com a nota que o aluno viu.
+
+# códigos de verificação encontrados num texto qualquer (colado, .txt, CSV de leitor de QR)
+offline_find_codes <- function(text){
+ unlist(regmatches(text, gregexpr("EDM1\\.[A-Za-z0-9_-]+\\.[0-9a-f]{8}", text)))
+}
+
+offline_number <- function(x){
+ if(is.null(x)) return(NA_real_)
+ x <- gsub("\\s+", "", as.character(x)[1])
+ if(!nzchar(x)) return(NA_real_)
+ if(grepl(",", x, fixed = TRUE)) x <- sub(",", ".", gsub(".", "", x, fixed = TRUE), fixed = TRUE)
+ if(!grepl("^[-+]?([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][-+]?[0-9]+)?$", x)) return(NA_real_)
+ as.numeric(x)
+}
+offline_text <- function(x) tolower(gsub("\\s+", " ", trimws(if(is.null(x)) "" else as.character(x)[1])))
+
+offline_part <- function(a, j) if(is.null(a) || length(a) < j) NULL else a[[j]]
+
+offline_blank <- function(k, a){
+ if(is.null(a)) return(TRUE)
+ switch(k$t,
+  s = !is.numeric(a),
+  m = !any(vapply(a, isTRUE, logical(1))),
+  c = all(vapply(seq_along(k$p), function(j) offline_blank(k$p[[j]], offline_part(a, j)), logical(1))),
+  !nzchar(trimws(as.character(a)[1])))
+}
+
+# fração da questão (0 a 1); NA para discursiva
+offline_score <- function(k, a){
+ if(k$t == "e") return(NA_real_)
+ if(offline_blank(k, a)) return(0)
+ switch(k$t,
+  s = as.numeric(a == k$c),
+  m = {
+   key <- vapply(k$c, isTRUE, logical(1))
+   ans <- vapply(seq_along(key), function(i) isTRUE(offline_part(a, i)), logical(1))
+   ntrue <- sum(key)
+   if(ntrue == 0) as.numeric(!any(ans)) else max(0, (sum(ans & key) - sum(ans & !key)) / ntrue)
+  },
+  n = { v <- offline_number(a); as.numeric(!is.na(v) && abs(v - k$c) <= k$tol + 1e-9) },
+  t = as.numeric(offline_text(a) == offline_text(k$c)),
+  c = mean(vapply(seq_along(k$p), function(j){
+   s <- offline_score(k$p[[j]], offline_part(a, j)); if(is.na(s)) 0 else s }, numeric(1))),
+  0)
+}
+
+# gabaritos (*_gabarito_<id>.json) indexados pelo id da prova
+offline_load_keys <- function(files){
+ keys <- list()
+ for(f in files){
+  g <- tryCatch(jsonlite::fromJSON(f, simplifyVector = FALSE), error = function(e) NULL)
+  if(!is.null(g$id) && identical(g$edm, "offline-1")) keys[[g$id]] <- g
+ }
+ keys
+}
+
+# Corrige os códigos com os gabaritos. Devolve a tabela de notas e a de respostas em texto
+# (para o professor conferir as respostas abertas e as de texto curto).
+offline_grade <- function(codes, keys, lang_br = TRUE){
+ L <- function(pt, en) if(lang_br) pt else en
+ codes <- unique(codes)#o mesmo QR lido duas vezes conta uma vez
+ rows <- list(); texts <- list()
+ for(code in codes){
+  x <- tryCatch(offline_decode(code), error = function(e) e)
+  if(inherits(x, "error")){
+   rows[[length(rows) + 1]] <- list(nome = "", matricula = "", prova = "", versao = NA, concluida = "",
+    nota = NA, nota_tela = NA, questoes = list(), situacao = L("código inválido ou incompleto", "invalid or incomplete code"))
+   next
+  }
+  g <- keys[[x$e]]
+  ver <- if(is.null(g)) NULL else Filter(function(v) identical(as.integer(v$version), as.integer(x$v)), g$versions)
+  base <- list(nome = as.character(x$n), matricula = as.character(x$m), prova = x$e, versao = as.integer(x$v),
+   concluida = if(is.null(x$d)) "" else format(as.POSIXct(x$d, format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC"), tz = "", "%d/%m/%Y %H:%M"),
+   nota_tela = as.numeric(x$s))
+  if(length(ver) == 0){
+   rows[[length(rows) + 1]] <- c(base, list(nota = NA, questoes = list(),
+    situacao = if(is.null(g)) L(paste0("gabarito da prova ", x$e, " não encontrado"), paste0("answer key for exam ", x$e, " not found"))
+     else L(paste0("versão ", x$v, " não existe no gabarito"), paste0("version ", x$v, " not in the answer key"))))
+   next
+  }
+  qs <- ver[[1]]$questions
+  earned <- 0; total <- 0; per <- list()
+  for(i in seq_along(qs)){
+   k <- qs[[i]]$key; a <- offline_part(x$a, i); pts <- as.numeric(qs[[i]]$points)
+   f <- offline_score(k, a)
+   per[[i]] <- f
+   if(!is.na(f)){ earned <- earned + f * pts; total <- total + pts }
+   # respostas de texto: discursivas e texto curto (inclusive partes de cloze)
+   parts <- if(k$t == "c") k$p else list(k)
+   for(j in seq_along(parts)){
+    pk <- parts[[j]]
+    if(!pk$t %in% c("t", "e")) next
+    pa <- if(k$t == "c") offline_part(a, j) else a
+    texts[[length(texts) + 1]] <- list(nome = base$nome, matricula = base$matricula, versao = base$versao,
+     questao = if(k$t == "c") paste0(i, letters[j]) else as.character(i),
+     resposta = if(is.null(pa)) "" else as.character(pa)[1],
+     esperada = if(pk$t == "e") L("(discursiva)", "(essay)") else as.character(pk$c),
+     automatica = if(pk$t == "e") NA else offline_score(pk, pa))
+   }
+  }
+  nota <- if(total > 0) round(10 * earned / total, 2) else NA
+  rows[[length(rows) + 1]] <- c(base, list(nota = nota, questoes = per, situacao = ""))
+ }
+
+ # situações que pedem atenção do professor
+ for(r in seq_along(rows)){
+  w <- rows[[r]]$situacao
+  if(!nzchar(w) && !is.na(rows[[r]]$nota) && !is.na(rows[[r]]$nota_tela) && abs(rows[[r]]$nota - rows[[r]]$nota_tela) > 0.011)
+   w <- L("nota da tela diferente da recalculada (verificar)", "on-screen grade differs from recomputed grade (check)")
+  rows[[r]]$situacao <- w
+ }
+ ids <- vapply(rows, function(r) paste(r$prova, r$matricula), character(1))
+ dup <- ids %in% ids[duplicated(ids)] & vapply(rows, function(r) nzchar(r$matricula), logical(1))
+ for(r in which(dup)) rows[[r]]$situacao <- paste(c(rows[[r]]$situacao[nzchar(rows[[r]]$situacao)],
+  L("matrícula com mais de um código", "student ID with more than one code")), collapse = "; ")
+
+ nq <- max(0, vapply(rows, function(r) length(r$questoes), integer(1)))
+ tab <- data.frame(
+  Nome = vapply(rows, `[[`, "", "nome"),
+  Matricula = vapply(rows, `[[`, "", "matricula"),
+  Versao = vapply(rows, function(r) as.integer(r$versao), integer(1)),
+  Concluida = vapply(rows, `[[`, "", "concluida"),
+  Nota = vapply(rows, function(r) as.numeric(r$nota), numeric(1)),
+  Nota_tela = vapply(rows, function(r) as.numeric(r$nota_tela), numeric(1)),
+  stringsAsFactors = FALSE)
+ for(i in seq_len(nq)){
+  tab[[paste0("Q", i)]] <- vapply(rows, function(r){
+   f <- offline_part(r$questoes, i)
+   if(is.null(f)) "" else if(is.na(f)) "D" else format(round(f, 2), nsmall = 0, decimal.mark = if(lang_br) "," else ".")
+  }, character(1))
+ }
+ tab$Situacao <- vapply(rows, `[[`, "", "situacao")
+ names(tab)[c(2, 3, 4, 6, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Situação")
+  else c("Student ID", "Version", "Finished at", "On-screen grade", "Status")
+ if(!lang_br) names(tab)[c(1, 5)] <- c("Name", "Grade")
+
+ txt <- if(length(texts) == 0) data.frame() else data.frame(
+  Nome = vapply(texts, `[[`, "", "nome"),
+  Matricula = vapply(texts, `[[`, "", "matricula"),
+  Versao = vapply(texts, `[[`, 0L, "versao"),
+  Questao = vapply(texts, `[[`, "", "questao"),
+  Resposta = vapply(texts, `[[`, "", "resposta"),
+  Esperada = vapply(texts, `[[`, "", "esperada"),
+  Automatica = vapply(texts, function(t) as.numeric(t$automatica), numeric(1)),
+  stringsAsFactors = FALSE)
+ if(nrow(txt) > 0) names(txt) <- if(lang_br) c("Nome", "Matrícula", "Versão", "Questão", "Resposta do aluno", "Resposta esperada", "Pontuação automática")
+  else c("Name", "Student ID", "Version", "Question", "Student answer", "Expected answer", "Automatic score")
+ list(grades = tab, texts = txt, n_codes = length(codes))
+}
+
+# CSV para o Excel em português (separador ";", vírgula decimal, UTF-8 com BOM para os acentos)
+write_csv_excel <- function(x, file, lang_br = TRUE){
+ txt <- if(lang_br) capture.output(utils::write.csv2(x, row.names = FALSE, na = ""))
+  else capture.output(utils::write.csv(x, row.names = FALSE, na = ""))
+ con <- file(file, "wb"); on.exit(close(con))
+ writeBin(c(as.raw(c(0xef, 0xbb, 0xbf)), charToRaw(enc2utf8(paste(txt, collapse = "\r\n")))), con)
 }
