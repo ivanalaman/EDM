@@ -212,6 +212,28 @@ offline_load_keys <- function(files){
  keys
 }
 
+# Resposta do aluno e resposta esperada em forma legível, para a tabela de conferência
+offline_letters <- function(flags) {
+ l <- letters[which(vapply(flags, isTRUE, logical(1)))]#which(): índice lógico seria reciclado nas 26 letras
+ if(length(l) == 0) "" else paste0(l, ")", collapse = ", ")
+}
+offline_show_number <- function(x, lang_br) format(x, decimal.mark = if(lang_br) "," else ".", trim = TRUE, drop0trailing = TRUE)
+offline_show_answer <- function(k, a, lang_br = TRUE){
+ if(is.null(a)) return("")
+ switch(k$t,
+  s = if(is.numeric(a)) paste0(letters[a + 1], ")") else "",
+  m = offline_letters(a),
+  as.character(a)[1])
+}
+offline_show_expected <- function(k, lang_br = TRUE){
+ switch(k$t,
+  s = paste0(letters[k$c + 1], ")"),
+  m = { e <- offline_letters(k$c); if(nzchar(e)) e else if(lang_br) "(nenhuma)" else "(none)" },
+  n = paste0(offline_show_number(k$c, lang_br), if(k$tol > 0) paste0(" (± ", offline_show_number(k$tol, lang_br), ")") else ""),
+  e = if(lang_br) "(discursiva)" else "(essay)",
+  as.character(k$c))
+}
+
 # Chave de uma nota dada pelo professor dentro de uma prova: "matrícula|versão|questão" (ex.: "123|1|7a")
 offline_manual_key <- function(matricula, versao, questao) paste(matricula, versao, questao, sep = "|")
 
@@ -271,29 +293,29 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   for(i in seq_along(qs)){
    k <- qs[[i]]$key; a <- offline_part(x$a, i); pts <- as.numeric(qs[[i]]$points)
    f_auto <- offline_score(k, a)
+   # a nota do professor substitui a automática da questão ou, nas questões cloze, da lacuna
    if(k$t == "c"){
     f <- mean(vapply(seq_along(k$p), function(j){
      s <- offline_score(k$p[[j]], offline_part(a, j)); if(is.na(s)) s <- 0
-     m <- if(k$p[[j]]$t == "t") get_manual(paste0(i, letters[j])) else NA
+     m <- get_manual(paste0(i, letters[j]))
      if(is.na(m)) s else m }, numeric(1)))
-   } else if(k$t %in% c("t", "e")){
+   } else {
     m <- get_manual(as.character(i))
     f <- if(is.na(m)) f_auto else m
-   } else f <- f_auto
+   }
    per[[i]] <- f
    if(!is.na(f_auto)){ earned_auto <- earned_auto + f_auto * pts; total_auto <- total_auto + pts }
    if(!is.na(f)){ earned <- earned + f * pts; total <- total + pts } else pending <- pending + 1
-   # respostas de texto: discursivas e texto curto (inclusive partes de cloze)
+   # uma linha por questão (ou por lacuna, nas cloze) para o professor conferir e ajustar
    parts <- if(k$t == "c") k$p else list(k)
    for(j in seq_along(parts)){
     pk <- parts[[j]]
-    if(!pk$t %in% c("t", "e")) next
     pa <- if(k$t == "c") offline_part(a, j) else a
     q <- if(k$t == "c") paste0(i, letters[j]) else as.character(i)
     texts[[length(texts) + 1]] <- list(nome = base$nome, matricula = base$matricula, versao = base$versao,
      questao = q,
-     resposta = if(is.null(pa)) "" else as.character(pa)[1],
-     esperada = if(pk$t == "e") L("(discursiva)", "(essay)") else as.character(pk$c),
+     resposta = offline_show_answer(pk, pa, lang_br),
+     esperada = offline_show_expected(pk, lang_br),
      automatica = if(pk$t == "e") NA else offline_score(pk, pa),
      professor = get_manual(q),
      prova = base$prova, chave = offline_manual_key(base$matricula, base$versao, q))

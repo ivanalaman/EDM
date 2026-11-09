@@ -86,10 +86,10 @@ output$corr_texts_title <- renderUI({
  r <- corr_result()
  req(nrow(r$texts) > 0)
  tagList(br(),
-  h4(Lc("Respostas em texto: discursivas e texto curto", "Text answers: essays and short text")),
-  helpText(Lc("Para dar ou ajustar a nota, clique duas vezes na célula da coluna \"Nota do professor\" e digite um valor de 0 a 1 (1 = questão ou lacuna inteira, 0,5 = metade). Apague o valor para voltar à correção automática. As notas são salvas sozinhas e a tabela de notas é recalculada.",
-   "To give or adjust a grade, double-click the cell in the \"Teacher's grade\" column and type a value from 0 to 1 (1 = whole question or blank, 0.5 = half). Clear the value to go back to the automatic grade. Grades are saved automatically and the grades table is recomputed.")),
-  downloadButton("corr_download_texts", Lc("Baixar respostas em texto (Excel/CSV)", "Download text answers (Excel/CSV)")),
+  h4(Lc("Respostas dos alunos, questão por questão", "Students' answers, question by question")),
+  helpText(Lc("Uma linha por questão (nas questões mistas, uma por lacuna). Para dar ou ajustar a nota, clique duas vezes na célula da coluna \"Nota do professor\" e digite um valor de 0 a 1 (1 = questão ou lacuna inteira, 0,5 = metade). Apague o valor para voltar à correção automática. As notas são salvas sozinhas e a tabela de notas é recalculada. Use a busca para filtrar por aluno ou questão.",
+   "One row per question (in mixed questions, one per blank). To give or adjust a grade, double-click the cell in the \"Teacher's grade\" column and type a value from 0 to 1 (1 = whole question or blank, 0.5 = half). Clear the value to go back to the automatic grade. Grades are saved automatically and the grades table is recomputed. Use the search box to filter by student or question.")),
+  downloadButton("corr_download_texts", Lc("Baixar respostas (Excel/CSV)", "Download answers (Excel/CSV)")),
   br(), br())
 })
 
@@ -133,6 +133,6 @@ output$corr_download_grades <- downloadHandler(
 )
 
 output$corr_download_texts <- downloadHandler(
- filename = function() paste0(Lc("respostas_texto_", "text_answers_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
+ filename = function() paste0(Lc("respostas_", "answers_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
  content = function(file) write_csv_excel(corr_result()$texts, file, identical(input$language, "br"))
 )
