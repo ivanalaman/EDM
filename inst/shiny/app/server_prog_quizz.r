@@ -1,6 +1,5 @@
 #++++++++++++++ Funções comuns aos tipos de questão +++++++++++++++#
 
-or_default <- function(x, default) if(is.null(x)) default else x
 
 # Valor atual de um campo de texto, preservado quando a interface é redesenhada (botões "+"/lixeira, idioma).
 # Se o campo ainda tem o texto de exemplo (em qualquer idioma), usa o exemplo no idioma atual.
@@ -82,7 +81,7 @@ bsimm <- reactive({
 
 fig_radio <- function(id, label){
  radioButtons(id,
-  label = h4(uiOutput(label)),
+  label = tr("tfigura"),
   choices = bsimm(),
   selected = keepv(id, 2))
 }
@@ -91,16 +90,15 @@ fig_radio <- function(id, label){
 
 output$textAtextoUI <- renderUI({
  textAreaInput("titlequestiontext",
-  label=h4(uiOutput("tquestaoaa")),
-  width="300px",
-  height="30px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestiontext", "questexto"))
 })
 
 output$textAtextorespUI <- renderUI({
  textAreaInput("solutionqtext",
-  label=h4(uiOutput("tquestaoas")),
-  width="300px",
+  label=tr("tquestaoas"),
+  width="100%",
   value = keep("solutionqtext", "resptexto"))
 })
 
@@ -120,15 +118,15 @@ validated_download("download_qtext",
 
 output$textAnumUI <- renderUI({
  textAreaInput("titlequestionnum",
-  label=h4(uiOutput("tquestaoaa1")),
-  width="300px",
-  height="100px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestionnum", "quesnum"))
 })
 
 output$textAnumrespUI <- renderUI({
  textAreaInput("resolutionqnum",
-  label=h4(uiOutput("tquestaoas1")),
+  label=tr("tquestaoas"),
+  width="100%",
   value = keep("resolutionqnum", "resolnum"))
 })
 
@@ -154,9 +152,8 @@ nunica <- 5
 
 output$textAunicaUI <- renderUI({
  textAreaInput("titlequestionunic",
-  label=h4(uiOutput("tquestaoaa2")),
-  width="300px",
-  height="100px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestionunic", "quesunica"))
 })
 
@@ -190,9 +187,8 @@ validated_download("download_qunica",
 
 output$textAmultUI <- renderUI({
  textAreaInput("titlequestionmult",
-  label=h4(uiOutput("tquestaoaa3")),
-  width="300px",
-  height="100px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestionmult", "quesmult"))
 })
 
@@ -232,9 +228,8 @@ validated_download("download_qmesc",
 
 output$textAassoUI <- renderUI({
  textAreaInput("titlequestionass",
-  label=h4(uiOutput("tquestaoaa4")),
-  width="300px",
-  height="100px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestionass", "quesasso"))
 })
 
@@ -300,9 +295,8 @@ validated_download("download_qass",
 
 output$textAmistaUI <- renderUI({
  textAreaInput("titlequestionmist",
-  label=h4(uiOutput("tquestaoaa5")),
-  width="300px",
-  height="100px",
+  label=tr("tquestaoaa"),
+  width="100%",
   value = keep("titlequestionmist", "quesmista"))
 })
 

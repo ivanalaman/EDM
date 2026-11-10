@@ -21,7 +21,7 @@ show_generation_error <- function(title, que, compile_one, err, tdir = NULL){
  overall <- if(!is.null(tdir)) latex_log_error(tdir) else NULL
  if(is.null(overall)) overall <- clean_error(attr(err, "condition")$message)
  showModal(modalDialog(
-   title = uiOutput("tirefreshapp"),
+   title = tr("tirefreshapp"),
    error_report_ui(title, problems, overall, input$language),
    footer = modalButton("OK!"),
    size = 'l',
@@ -29,9 +29,16 @@ show_generation_error <- function(title, que, compile_one, err, tdir = NULL){
    ))
 }
 
+# Sem questão selecionada: avisa em vez de deixar o exams falhar com "argumento 'file' inválido"
+has_questions <- function(){
+ if(length(questions()) > 0) return(TRUE)
+ showModal(modalDialog(title = tr("tirefreshapp"), tr("gen_none"), footer = modalButton("OK!"), easyClose = TRUE))
+ FALSE
+}
+
 saved_modal <- function(...){
  showModal(modalDialog(
-   title = uiOutput("tirefreshapp"),
+   title = tr("tirefreshapp"),
    p(paste0(tr("meresavedfiles"),' ',normalizePath(exams_dir))),
    ...,
    footer = modalButton("OK!"),
@@ -41,6 +48,7 @@ saved_modal <- function(...){
 
 #expdf <- eventReactive(input$downloadPDF,{
 observeEvent(input$downloadPDF,{
+ req(has_questions())
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
@@ -49,7 +57,7 @@ observeEvent(input$downloadPDF,{
 
   if(!is.null(latex)){
    showModal(modalDialog(
-     title = uiOutput("tirefreshapp"),
+     title = tr("tirefreshapp"),
      p(strong(title)), p(latex),
      footer = modalButton("OK!"),
      size='m'
@@ -84,6 +92,7 @@ observeEvent(input$downloadPDF,{
 })
 
 observeEvent(input$downloadXML,{
+ req(has_questions())
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
@@ -106,6 +115,7 @@ observeEvent(input$downloadXML,{
 
 #+++++++++++++ Prova offline: um .html por versão + gabarito para o professor ++++++++++++++#
 observeEvent(input$downloadOffline,{
+ req(has_questions())
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
@@ -163,7 +173,7 @@ observeEvent(input$select_button, {
                  msg <- attr(res,"condition")$message
                  hint <- error_hint(msg, input$language)
                  showModal(modalDialog(
-                                       title = uiOutput("tirefreshapp"),
+                                       title = tr("tirefreshapp"),
                                        p(paste0(tr("merrorhtml1"), msg)),
                                        if(!is.null(hint)) p(strong(tr("diag_howfix")), hint),
                                        footer = modalButton("OK!"),

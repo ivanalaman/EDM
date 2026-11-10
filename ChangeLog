@@ -31,6 +31,23 @@
   revised (question bank, course, subject used consistently). Test
   tests/translation.R checks that every key used by the app exists in every
   language.
+  * New interface (bslib, Bootstrap 5; needs bslib >= 0.6.0 and shiny >=
+  1.7.4). Menus follow the workflow: Question bank (create bank, new
+  course/subject, write questions, update banks, remove bank), Build exam,
+  Grade offline exams, Help and Settings (language, update app, reload,
+  close). The home page shows the four steps with buttons that open each
+  one and the data folder. Forms are in cards; question types are tabs.
+  System fonts only, so the app works without internet.
+  * The page is built in the chosen language (no more ~100 reactive labels).
+  Changing the language reloads the page (?lang=xx); the choice is saved in
+  EDM/language.txt and, on first use, the browser language is used.
+  Tables (search, pages) are translated too.
+  * Generating an exam with no question selected shows a clear message
+  (it used to show "invalid 'file' argument"). The "View" button no longer
+  selects/deselects the row.
+  * Button labels without capitals and exclamation marks ("Generate PDF",
+  "Create bank"...). User guide rewritten for the new menus (offline exam
+  and grading included); .who.txt location fixed in the update help.
   * Question code (.Rnw) runs in the global environment; the app now
   restores it after generating exams, so questions cannot overwrite the
   app's own variables.

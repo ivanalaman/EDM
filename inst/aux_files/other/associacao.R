@@ -1,4 +1,4 @@
-HTML(paste0('<textarea id="inputTextToSave5" style="width: 700px; height: 250px;" rows="3" cols="40"><<echo=FALSE, results=hide>>= &#13;&#10; questions <- solutions <-NULL   &#13;&#10; questions[1] <- "',
+HTML(paste0('<textarea id="inputTextToSave5" rows="14" spellcheck="false"><<echo=FALSE, results=hide>>= &#13;&#10; questions <- solutions <-NULL   &#13;&#10; questions[1] <- "',
  tr("assa"),
 '"  &#13;&#10; solutions[1] <- 2  &#13;&#10; questions[2] <- "',
  tr("assb"),

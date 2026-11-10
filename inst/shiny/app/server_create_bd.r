@@ -25,7 +25,7 @@ output$ccountry <- renderUI({
  listcountry <- unique(as.character(dcountry()$country))
 
  selectInput('countries',
-  label=h4(uiOutput("ncountry")),
+  label=tr("ncountry"),
   listcountry)
 
 })
@@ -106,8 +106,8 @@ observeEvent(input$gerarb, {
     sep='\n')
 
    showModal(modalDialog(
-     title = uiOutput("tirefreshapp"),
-     uiOutput("merefreshapp"),
+     title = tr("tirefreshapp"),
+     tr("merefreshapp"),
      msg_path(pathbank, "path_bank"),
      footer = tagList(
       actionButton('closecreatebd',"Ok!")

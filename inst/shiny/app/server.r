@@ -108,23 +108,25 @@ shinyServer(function(input,output,session){
  session$reload()
  })
 
- #+++++++++++++           Stop Session to close webpage        +++++++++++++++#
- observe({
-  if(input$navbar=="closeapp"){
- options(warn = 0)
+ #+++++++++++++   Página inicial: botões que abrem cada etapa   +++++++++++++++#
+ lapply(c("newbank", "write", "exam", "grade"), function(target){
+  observeEvent(input[[paste0("go_", target)]], bslib::nav_select("navbar", target))
+ })
+
+ #+++++++++++++   Idioma: a escolha feita no menu (?lang=xx) fica gravada   +++++++++++++++#
+ observeEvent(session$clientData$url_search, {
+  save_lang(parseQueryString(session$clientData$url_search)$lang)
+ }, once = TRUE)
+
+ #+++++++++++++           Fechar o app / recarregar a página        +++++++++++++++#
+ observeEvent(input$closeapp, {
+  options(warn = 0)
   stopApp()
-  }
  })
- 
- #+++++++++++++           Refresh Session to update webpage        +++++++++++++++#
- observe({
-  if(input$navbar=="refreshapp"){
- options(warn = 0)
+
+ observeEvent(input$refreshapp, {
   session$reload()
-  }
  })
-
-
 
  #  session$onSessionEnded(function() {
  #   options(warn = 0)

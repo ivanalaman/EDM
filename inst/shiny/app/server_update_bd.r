@@ -79,8 +79,8 @@ observeEvent(input$atubanco,{
  }
 
  showModal(modalDialog(
-   title =  uiOutput("tirefreshapp"),
-    uiOutput("merefreshapp"),
+   title =  tr("tirefreshapp"),
+    tr("merefreshapp"),
     msg_path(wheredata, "path_update"),
    footer = tagList(
       actionButton('closecreatebdup',"Ok!")

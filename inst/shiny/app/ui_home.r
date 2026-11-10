@@ -1,23 +1,28 @@
-tabPanel(icon("home"),
- #uiOutput("ini"),
-  h1(uiOutput("sigla"), 
-  span(uiOutput("titulo"), 
-   style = "font-weight: 300"), 
-  style = "font-family: 'Source Sans Pro';
-  color: #fff; text-align: center;
-  background-image: url('backg.jpg');
-  padding: 20px"),
-  br(),
-  span(uiOutput("saudacao"),
-   style="font-size: 100px; text-align: center; color:blue; font-family: SunSans-Regular, Helvetica, Geneva"),
-  # um botão por coluna de idioma em translation.csv; a figura www/<idioma>.png é opcional
-  div(id="language", class="form-group shiny-input-radiogroup shiny-input-container shiny-input-container-inline",
-   style="text-align: center;",
-   div(class="shiny-options-group",
-    lapply(languages, function(l){
-     tags$label(class="radio-inline",
-      tags$input(type="radio", name="language", value=l, checked=if(l == "en") "checked"),
-      if(file.exists(file.path("www", paste0(l, ".png")))) img(src=paste0(l, ".png"), height = 100, width = 100, alt = txt("_name", l))
-      else span(style="font-size: 30px", txt("_name", l)))
-    })))
- )
+# Página inicial: o que o app faz e os quatro passos do fluxo de trabalho
+local({
+ step <- function(n, icon_name, title, text, target){
+  bslib::card(class = "edm-step",
+   bslib::card_body(
+    div(class = "edm-step-head",
+     span(class = "edm-step-n", n), icon(icon_name)),
+    h5(L(title)),
+    p(class = "text-muted", L(text))),
+   bslib::card_footer(
+    actionButton(paste0("go_", target), L("home_go"), icon = icon("arrow-right"),
+     class = "btn-outline-primary btn-sm")))
+ }
+
+ bslib::nav_panel(title = NULL, value = "home", icon = icon("house"),
+  div(class = "edm-page",
+   div(class = "edm-hero",
+    h1(L("titulo")),
+    p(class = "lead", L("home_intro"))),
+   bslib::layout_column_wrap(width = "220px",
+    step(1, "user-plus", "home_step1_t", "home_step1", "newbank"),
+    step(2, "pen-to-square", "home_step2_t", "home_step2", "write"),
+    step(3, "file-lines", "home_step3_t", "home_step3", "exam"),
+    step(4, "list-check", "home_step4_t", "home_step4", "grade")),
+   p(class = "text-muted small mt-4",
+    L("home_datadir"), code(normalizePath(edm_dir, winslash = "\\", mustWork = FALSE)))
+  ))
+})

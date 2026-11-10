@@ -1,7 +1,7 @@
  output$discip1 <- renderUI({
 
   radioButtons('input.dirs',
-   label = h4(tr("esbanqu")),
+   label = tr("ncountry"),
    choices = setNames(as.list(tolower(dirs())),dirs()),
    selected = 'austria')
 
@@ -20,11 +20,11 @@
 
   tagList(
    radioButtons('input.subdirs',
-    label = h4(tr("esbdados")),
+    label = tr("esbdados"),
     choices = subdirs()),
    textInput('yourdisci', 
-    label= h4(tr("condisc")),
-    value = 'calculo_I')
+    label = tr("condisc"),
+    value = 'calculo_I', width = '100%')
   )
  }) 
 
@@ -41,8 +41,8 @@
   dir.create(auxdisc, recursive=T) 
 
   showModal(modalDialog(
-    title = uiOutput("tirefreshapp"),
-    uiOutput("merefreshapp"),
+    title = tr("tirefreshapp"),
+    tr("merefreshapp"),
     msg_path(auxdisc, "path_course"),
     footer = tagList(
      actionButton('closecreatecc',"Ok!")
@@ -66,13 +66,13 @@
 
  output$assunt <- renderUI({
 
-  wellPanel(
+  tagList(
    radioButtons('input.subsubdirs',
-    label = h4(tr("esdisc")),
+    label = tr("esdisc"),
     choices = subsubdirs()),
    textInput('yourass', 
-    label= h4(tr("conass")),
-    value = 'probability') 
+    label = tr("conass"),
+    value = 'probability', width = '100%') 
   )
  })
 
@@ -107,8 +107,8 @@
   lapply(aux2,function(x)sapply(x,function(y)dir.create(y,recursive=T)))
 
   showModal(modalDialog(
-    title = uiOutput("tirefreshapp"),
-    uiOutput("merefreshapp"),
+    title = tr("tirefreshapp"),
+    tr("merefreshapp"),
     msg_path(auxass, "path_subject"),
     footer = tagList(
      actionButton('closecreatecm',"Ok!")

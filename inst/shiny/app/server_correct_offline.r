@@ -2,24 +2,23 @@
 # O professor cola os códigos de verificação dos alunos (ou carrega os .txt / o CSV do leitor
 # de QR Code); cada código é recorrigido com o gabarito da prova (<nome>_gabarito_<id>.json).
 
-output$tcorrigir <- renderText(tr("corr_tab"))
 
 # gabaritos guardados em EDM/provas (o id da prova vem dentro de cada código)
 corr_key_files <- function() list.files(exams_dir, pattern = "_gabarito_[0-9a-f]+\\.json$", full.names = TRUE)
 
 output$corr_panel <- renderUI({
  found <- corr_key_files()
- wellPanel(style = "overflow-wrap:anywhere",#caminhos longos quebram a linha em vez de sair do painel
-  h4(tr("corr_keys")),
+ div(style = "overflow-wrap:anywhere",#caminhos longos quebram a linha em vez de sair do painel
+  h5(tr("corr_keys")),
   if(length(found) > 0) helpText(tr("corr_keys_found", length(found), normalizePath(exams_dir)))
   else helpText(tr("corr_keys_none", normalizePath(exams_dir), tr("_exam_file"))),
   fileInput("corr_keys_upload", tr("corr_keys_upload"),
-   multiple = TRUE, accept = ".json", buttonLabel = tr("corr_browse"), placeholder = ""),
-  h4(tr("corr_codes")),
+   multiple = TRUE, accept = ".json", buttonLabel = tr("corr_browse"), placeholder = "", width = "100%"),
+  h5(tr("corr_codes")),
   textAreaInput("corr_codes", tr("corr_paste"),
    value = or_default(isolate(input$corr_codes), ""), rows = 8, width = "100%", placeholder = "EDM1...."),
   fileInput("corr_code_files", tr("corr_files"),
-   multiple = TRUE, accept = c(".txt", ".csv"), buttonLabel = tr("corr_browse"), placeholder = ""),
+   multiple = TRUE, accept = c(".txt", ".csv"), buttonLabel = tr("corr_browse"), placeholder = "", width = "100%"),
   actionButton("corr_run", tr("corr_run"), icon = icon("check"), class = "btn-primary")
  )
 })
@@ -70,7 +69,7 @@ output$corr_grades <- DT::renderDataTable({
  g <- r$grades
  sit <- names(g)[ncol(g)]
  DT::formatStyle(
-  DT::formatRound(DT::datatable(g, rownames = FALSE, options = list(pageLength = 50, scrollX = TRUE)),
+  DT::formatRound(DT::datatable(g, rownames = FALSE, options = dt_options(pageLength = 50, scrollX = TRUE)),
    c(5, 6), digits = 2, dec.mark = tr("_decimal")),
   sit, target = "row", backgroundColor = DT::styleEqual("", "transparent", default = "#fdecea"))
 })
@@ -94,7 +93,7 @@ output$corr_texts <- DT::renderDataTable({
  nc <- ncol(r$texts)
  DT::datatable(r$texts, rownames = FALSE,
   editable = list(target = "cell", disable = list(columns = seq_len(nc - 1) - 1)),
-  options = list(pageLength = 25, scrollX = TRUE))
+  options = dt_options(pageLength = 25, scrollX = TRUE))
 })
 
 corr_texts_proxy <- DT::dataTableProxy("corr_texts")

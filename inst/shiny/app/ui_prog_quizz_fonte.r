@@ -1,56 +1,20 @@
-navbarMenu(uiOutput("mninterativo"),
- tabPanel(uiOutput("tquestaoa"),         
-  tags$meta(content="text/html; charset=utf-8"),
-  uiOutput("exeabertat"),
-  tags$head(tags$script(src="script_savetextarea.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile1()")), 
+# Modelos em LaTeX: o professor edita o código-fonte e salva como .Rnw
+local({
+ template <- function(n, title, output_id){
+  bslib::nav_panel(L(title),
+   uiOutput(output_id),
+   div(class = "mt-2",
+    tags$button(type = "button", class = "btn btn-primary",
+     onclick = sprintf("EDM.saveTextArea('inputTextToSave%d')", n),
+     icon("download"), L("bsalvar"))))
+ }
 
- tabPanel(uiOutput("tquestaon"),              
-  tags$meta(content="text/html; charset=utf-8"),
-  uiOutput("exeabertan"),
-  tags$head(tags$script(src="script_savetextarea2.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile2()")),
-
- tabPanel(uiOutput("tquestaom"),              
-  tags$meta(content="text/html; charset=utf-8"),
-  uiOutput("exemultiplaes"),
-  tags$head(tags$script(src="script_savetextarea3.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile3()")),   
-
- tabPanel(uiOutput("tquestaos"),               
-  tags$meta(content="text/html; charset=utf-8"),
-  uiOutput("exeunicaes"),
-  tags$head(tags$script(src="script_savetextarea4.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile4()")),    
-
- tabPanel(uiOutput("associacao"),               
-  tags$meta(content="text/html; charset=utf-8"),
-  uiOutput("exeassociacao"),
-  tags$head(tags$script(src="script_savetextarea5.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile5()")),
-
- tabPanel(uiOutput("mista"),              
-  tags$meta(content="text/html; charset=utf-8"), 
-  uiOutput("exemista"),
-  tags$head(tags$script(src="script_savetextarea6.js")), 
-  tags$input(type = "button",              
-   value = "Salvar!",
-   class = "btn btn-default",
-   onClick = "saveTextAsFile6()"))
-)
-
+ bslib::nav_panel(L("mninterativo"), value = "latex", icon = icon("code"),
+  bslib::navset_card_underline(
+   template(1, "tquestaoa", "exeabertat"),
+   template(2, "tquestaon", "exeabertan"),
+   template(3, "tquestaom", "exemultiplaes"),
+   template(4, "tquestaos", "exeunicaes"),
+   template(5, "associacao", "exeassociacao"),
+   template(6, "mista", "exemista")))
+})

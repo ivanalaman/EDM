@@ -56,8 +56,8 @@ observeEvent(input$removerb, {
      ))
   }else{
   showModal(modalDialog(
-    title = uiOutput("tirefreshapp"),
-    uiOutput("merefreshapp"),
+    title = tr("tirefreshapp"),
+    tr("merefreshapp"),
     footer = tagList(
      actionButton('closeremovebd',"Ok!")
      ),

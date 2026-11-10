@@ -1,57 +1,78 @@
-# TUTORIAL
+# Guia do usuário
 
 Bem-vindos ao gerenciador de banco de questões!
 
-A leitura deste tutorial é importante pois pretendemos esclarecer alguns pontos que achamos pertinentes para o bom uso do gerenciador.
+A leitura deste guia é importante, pois esclarece alguns pontos pertinentes para o bom uso do gerenciador. O trabalho segue quatro passos, que aparecem como cartões na página inicial: **criar seu banco**, **escrever questões**, **montar a prova** e **corrigir** a prova offline.
 
-## Criando um banco de questões
+Todos os seus dados (bancos de questões, cabeçalho das provas e provas geradas) ficam na pasta de dados do EDM, mostrada no pé da página inicial (por padrão, Documentos/EDM). Ela fica fora da pasta do pacote: reinstalar ou atualizar o EDM não a apaga.
 
-Este menu é destinado aqueles que ainda não tem um banco de questões e gostariam de começar a contribuir com suas questões. Percebam que na primeira etapa você deve inserir seu nome completo e uma sigla que representará seu banco. Esta sigla deve conter somente três letras maiúsculas para que haja uma padronização do aplicativo. Caso suas siglas coincida com outras já criada, será disparado um alerta avisando-o para trocá-las.
+## Banco de questões › Criar banco
 
-Na segunda etapa, você deve escolher uma _disciplina_ e um _assunto_ desta disciplina. Evitem acentos ou qualquer tipo de caractere ao criar a disciplina/assunto. Siga o exemplo sugerido.
+Este menu é destinado àqueles que ainda não têm um banco de questões e gostariam de começar a contribuir com suas questões. No cartão **Você e seu banco**, escolha seu país, coloque seu nome completo e uma sigla que representará seu banco. A sigla deve ter exatamente três letras maiúsculas, para que haja uma padronização. Caso sua sigla coincida com outra já existente, um alerta pedirá que você a troque.
 
-Em seguida clique no botão **GERAR BANCO!** para que sua base seja gerada e todos os demais arquivos para que o aplicativo reconheça sua base. Logo após feche o aplicativo e reinicie-o novamente para que sua base seja reconhecida.
+No cartão **Primeira disciplina e assunto**, escolha uma _disciplina_ e um _assunto_ desta disciplina. Siga o exemplo sugerido.
 
-## Criando nova disciplina/assunto
+Em seguida, clique no botão **Criar banco**. O aplicativo cria as pastas do banco e, ao fechar a mensagem, recarrega a página para que o novo banco já apareça.
 
-Neste menu o usuário poderá criar novas disciplinas ou assuntos relacionados a uma disciplina que já foi criada. Para um bom funcionamento do aplicativo, toda vez que você criar uma nova disciplina, crie pelo menos um assunto relacionado a esta disciplina. 
+## Banco de questões › Nova disciplina ou assunto
 
-Uma nova disciplina ou assunto será criada toda vez que você clicar no botão **GERAR DISCIPLINA** ou **GERAR ASSUNTO** respectivamente. Novamente, para você visualizar as disciplinas criadas na coluna destinada a criação de assuntos, você deve reiniciar o aplicativo.
+Neste menu você pode criar novas disciplinas ou novos assuntos de uma disciplina que já existe. Para um bom funcionamento do aplicativo, toda vez que criar uma disciplina, crie pelo menos um assunto para ela.
 
-É importante que as disciplinas/assuntos criadas sejam com letras minúsculas. Caso o nome seja composto, separe-o com *underline* (\_). Evitem acentos, caracteres especiais entre outros. 
+Escolha o país e o banco no cartão **Nova disciplina** e clique em **Criar disciplina**; para um assunto, escolha a disciplina no cartão **Novo assunto** e clique em **Criar assunto**. A página é recarregada em seguida, e a nova disciplina já aparece na lista de disciplinas.
 
-## Progamando uma questão
+Use letras minúsculas nos nomes de disciplinas e assuntos. Caso o nome seja composto, separe as palavras com *underline* (\_). Evite acentos e caracteres especiais.
 
-Depois que você já criou se banco de questões, já pode começar a programar sua primeira questão.
+## Banco de questões › Escrever questões
 
-Neste menu há duas opções. Interativo e Não interativo.
+Depois de criar seu banco de questões, você já pode escrever sua primeira questão. Há duas formas, nas abas do topo da página:
 
-1. Interativo
-   * É para aqueles que não tem conhecimento em LaTeX. O usuário deve seguir o exemplo sugerido em cada questão. Tentei ser o mais intuitivo possível. Após preencher os campos e apertar o botão salvar, um arquivo com o nome "myfile.Rnw" será salvo na pasta padrão do seu sistema (geralmente é a pasta *download*). Você deverá copiar o arquivo para dentro do seu banco de questões e editá-lo caso queira, para corrigir algum problema de acentuação por exemplo. Leia o texto no link https://github.com/ivanalaman/questionbankEDM/tree/master/lang/portuguese_br para maiores detalhes.
+1. **Assistente**
+   * Para quem não conhece LaTeX. Escolha o tipo de questão nas abas (aberta - texto, aberta - numérica, única escolha, múltipla escolha, associação ou mista) e siga o exemplo sugerido. Enquanto faltar alguma informação, o botão **Salvar** fica desabilitado e o que falta aparece logo abaixo dele. Ao salvar, um arquivo "myfile.Rnw" é baixado para a pasta padrão do seu sistema (geralmente a pasta *Downloads*).
 
-2. Não interativo
-   * É para aqueles que tem algum conhecimento em LaTeX. Neste caso, para cada tipo de questão será apresentado o código fonte. O usuário deve seguir o exemplo sugerido. Um arquivo com o nome "myfile.Rnw" será salvo na pasta padrão do seu sistema (geralmente é a pasta *download*). Você deverá copiar o arquivo para dentro do seu banco de questões. Leia o texto no link https://github.com/ivanalaman/questionbankEDM/tree/master/lang/portuguese_br para maiores detalhes.
+2. **Modelos em LaTeX**
+   * Para quem tem algum conhecimento de LaTeX. Para cada tipo de questão é apresentado o código-fonte, que você pode editar na própria página e salvar com o botão **Salvar** (também como "myfile.Rnw").
 
-Percebam que as questões devem ter um padrão. Este padrão é o seguido pelo pacote [exams](https://cran.r-project.org/web/packages/exams/index.html). Portanto, embora o aplicativo tente minimizar o seu esforço para fazer uma questão, aconselhamos que acesse o site oficial do pacote [exams](https://cran.r-project.org/web/packages/exams/index.html) http://www.r-exams.org/ para um conhecimento mais profundo.
+Nos dois casos, renomeie o arquivo e copie-o para a pasta do assunto, dentro do seu banco (questionbank/*país*/*SIGLA*/*disciplina*/*assunto*/*tipo*/*nível*). Leia o texto em https://github.com/ivanalaman/questionbankEDM/tree/master/lang/portuguese_br para mais detalhes.
 
-## Utilizar o banco de questões
+As questões devem seguir o padrão do pacote [exams](https://cran.r-project.org/package=exams). Embora o aplicativo tente minimizar o seu esforço, aconselhamos o site oficial do pacote, http://www.r-exams.org/, para um conhecimento mais profundo.
 
-Agora estamos prontos para utilizar o aplicativo. 
+## Montar prova
 
-Na primeira coluna da esquerda para direita, edite o cabeçalho de sua prova/exercício.
+Agora estamos prontos para utilizar o aplicativo.
 
-Na segunda coluna você escolherá quantas provas/exercícios deseja gerar. Por exemplo, se na minha sala de aula existem 10 alunos, então irei gerar 10 arquivos, um para cada aluno. Em seguida, você escolherá de qual(is) banco de questão(ões) será composto a(s) questão(ões) de sua prova/exercício. Após escolher o(s) banco(s) você poderá escolher qual(is) questão(ões) irá fazer parte de sua avaliação. Caso queira ver o arquivo antes, basta clicar com o botão direito em cima do arquivo, e clicar na opção *copiar endereço do link*, e colar no navegador.
+No cartão **Cabeçalho da prova**, edite o cabeçalho da sua prova ou lista de exercícios. O que você digitar fica salvo para a próxima vez.
 
-## Atualizando o banco de questões
+No cartão **Questões**, escolha quantas provas deseja gerar. Por exemplo, se há 10 alunos na turma, gere 10 provas, uma para cada aluno. Em seguida, marque o(s) banco(s) de questões e clique nas linhas das questões que farão parte da prova (a linha selecionada fica destacada). Para ver uma questão antes, clique no botão **Visualizar** da linha.
 
-O grande objetivo do aplicativo é que você tenha um banco de questões não só com suas questões, mas também de outros professores. Logo, caso queira atualizar seu banco com questões de outros professores clique no menu *Atualizar banco de questões!* e em seguida no botão *Atualizar*.
+Por fim, escolha o formato:
 
-No momento não há uma distinção de país, matérias e disciplinas. Logo, a atualização do banco de questões implicará no Download de todos os arquivos que estarão no servidor.
+* **Gerar PDF**: provas para imprimir (precisa de LaTeX instalado).
+* **Gerar XML (Moodle)**: para importar no Moodle.
+* **Prova offline (HTML)**: um arquivo HTML por versão, que o aluno faz no computador sem internet. As respostas ficam salvas no navegador enquanto são digitadas; ao concluir, o aluno vê a nota e recebe um código de verificação (texto, QR Code e arquivo .txt). O gabarito fica no arquivo *prova_gabarito_<número>.json*, que **não** deve ser enviado aos alunos.
+* **Baixar questões (ZIP)**: os arquivos .Rnw das questões escolhidas.
+
+Os arquivos gerados ficam na pasta *provas*, dentro da pasta de dados. Se alguma questão tiver problema, o aplicativo indica qual arquivo falhou, o erro e como resolver.
+
+## Corrigir prova offline
+
+Cole os códigos de verificação dos alunos (um por linha) ou carregue os arquivos .txt ou o CSV de um leitor de QR Code e clique em **Corrigir**. As notas são recalculadas com o gabarito da prova, que o aplicativo procura na pasta *provas* (se estiver em outra pasta, carregue o arquivo .json no próprio painel).
+
+A tabela de notas aponta códigos inválidos, gabaritos que faltam, matrículas repetidas, notas diferentes das recalculadas e saídas da prova (troca de janela, minimizar, fechar e reabrir). Abaixo dela, cada resposta aparece questão por questão. Para dar nota às questões discursivas ou ajustar uma nota, dê um duplo clique na coluna **Nota do professor**. As notas e as respostas podem ser baixadas em CSV para o Excel.
+
+## Banco de questões › Atualizar bancos (GitHub)
+
+O grande objetivo do aplicativo é que você tenha um banco não só com suas questões, mas também com as de outros professores. Para atualizar seu banco com questões de outros professores, abra este menu e clique em **Atualizar**. É preciso internet.
+
+No momento não há distinção de país, disciplina e assunto: a atualização baixa todos os arquivos que estão no servidor.
+
+## Configurações
+
+No menu **Configurações** (canto superior direito) você troca o **idioma** do aplicativo (a escolha fica gravada para a próxima vez), verifica se há uma versão nova em **Atualizar aplicativo**, recarrega a página ou fecha o aplicativo.
 
 ## Outras recomendações
 
-Evite copiar a questão de um banco e colocar na sua base, pois deste modo, irá duplicar as questões e a idéia não é essa. Se tiver alguma coisa errada na questão de uma base que não é sua, envie um email para o mantenedor do banco de questões que estará no arquivo **CADASTRO.md** no repositório  https://github.com/ivanalaman/questionbankEDM.
+Evite copiar a questão de outro banco para o seu, pois isso duplica as questões, e a ideia não é essa. Se houver algo errado numa questão de um banco que não é seu, envie um e-mail para o mantenedor do banco, que está no arquivo **CADASTRO.md** do repositório https://github.com/ivanalaman/questionbankEDM.
 
-Faça como o autor do aplicativo, seja **solidário**, **compartilhe**. Ao colocar algumas questões na sua base, envie o seu arquivo compactado para o email iballaman@uesc.br. Após a revisão do arquivo, seu banco de questões será colocado no repositório https://github.com/ivanalaman/questionbankEDM para que outros usuários tenham acesso e também possam utilizar suas questões. 
+Faça como o autor do aplicativo: seja **solidário** e **compartilhe**. Depois de colocar algumas questões no seu banco, envie-o compactado para o e-mail iballaman@uesc.br. Após a revisão, seu banco será colocado no repositório https://github.com/ivanalaman/questionbankEDM, para que outros usuários também possam utilizar suas questões.
 
-Caso haja algum *bug* no aplicativo e você não tenha intimidade com programação o suficiente para corrigí-lo, envie um email para iballaman@uesc.br e relate o *bug* para que possa ser corrigido.
+Caso encontre algum *bug* no aplicativo e não tenha intimidade suficiente com programação para corrigi-lo, envie um e-mail para iballaman@uesc.br relatando o *bug* para que possa ser corrigido.

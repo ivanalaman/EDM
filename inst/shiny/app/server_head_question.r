@@ -8,12 +8,12 @@ read_sup <- function(file, default){
 
 output$headexamsUI <- renderUI({
  tagList(
-  textInput('textaval',h5(uiOutput("templ2")),value=read_sup('aval.tex',tr("headaval"))),
-  textInput('textunid',h5(uiOutput("templ3")),value=read_sup('unid.tex',tr("headunid"))),
-  textInput('textdisc',h5(uiOutput("templ4")),value=read_sup('disc.tex',tr("headdisc"))),
-  textInput('textcarg',h5(uiOutput("templ5")),value=read_sup('carg.tex',tr("headchor"))),
-  textInput('textanol',h5(uiOutput("templ6")),value=read_sup('anol.tex','2020/2')),
-  textInput('textname',h5(uiOutput("templ7")),value=read_sup('nome.tex','Achim Zeileis'))
+  textInput('textaval',tr("templ2"),value=read_sup('aval.tex',tr("headaval")), width="100%"),
+  textInput('textunid',tr("templ3"),value=read_sup('unid.tex',tr("headunid")), width="100%"),
+  textInput('textdisc',tr("templ4"),value=read_sup('disc.tex',tr("headdisc")), width="100%"),
+  textInput('textcarg',tr("templ5"),value=read_sup('carg.tex',tr("headchor")), width="100%"),
+  textInput('textanol',tr("templ6"),value=read_sup('anol.tex','2020/2'), width="100%"),
+  textInput('textname',tr("templ7"),value=read_sup('nome.tex','Achim Zeileis'), width="100%")
  )
 })
 

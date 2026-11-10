@@ -175,5 +175,26 @@ lang_file <- function(name, lang){
  if(file.exists(f)) f else file.path("../../aux_files/other", paste0(name, "_en.md"))
 }
 
+# Idioma da interface. A página é montada já no idioma escolhido (sem rótulos reativos);
+# trocar de idioma recarrega a página com ?lang=xx. Ordem: ?lang=, a última escolha
+# (gravada em EDM/language.txt), o idioma do navegador e, por fim, inglês.
+or_default <- function(x, default) if(is.null(x)) default else x
+lang_pref_file <- file.path(edm_dir, "language.txt")
+pick_lang <- function(req){
+ q <- shiny::parseQueryString(or_default(req$QUERY_STRING, ""))
+ if(isTRUE(q$lang %in% languages)) return(q$lang)
+ saved <- if(file.exists(lang_pref_file)) readLines(lang_pref_file, n = 1, warn = FALSE) else ""
+ if(isTRUE(saved %in% languages)) return(saved)
+ # Accept-Language: "pt-BR,pt;q=0.9,en;q=0.8" -> pt, en; compara com o início de _html de cada idioma
+ browser <- tolower(substr(trimws(strsplit(or_default(req$HTTP_ACCEPT_LANGUAGE, ""), ",")[[1]]), 1, 2))
+ html <- tolower(substr(vapply(languages, function(l) txt("_html", l), ""), 1, 2))
+ hit <- languages[match(browser, html)]
+ hit <- hit[!is.na(hit)]
+ if(length(hit)) hit[1] else "en"
+}
+save_lang <- function(lang){
+ if(isTRUE(lang %in% languages)) try(writeLines(lang, lang_pref_file), silent = TRUE)
+}
+
 source("offline.r", local = TRUE, encoding = "UTF-8")#prova offline (HTML autônomo)
 source("diagnostico.r", local = TRUE, encoding = "UTF-8")#mensagens de erro ao gerar provas

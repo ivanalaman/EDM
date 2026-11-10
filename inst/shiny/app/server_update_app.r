@@ -24,7 +24,7 @@ observeEvent(input$upp_app,{
   #Dispara um pop-up
   showModal(modalDialog(
     title = "",
-    uiOutput("mversaoatu"),
+    tr("mversaoatu"),
     footer = tagList(
      modalButton("Ok!")
     )
@@ -34,10 +34,10 @@ observeEvent(input$upp_app,{
 
   showModal(modalDialog(
     title = "",
-    uiOutput("matualiapp"),
+    tr("matualiapp"),
     footer = tagList(
-     modalButton(uiOutput("bnao")),
-     actionButton("ok",uiOutput("bsim"))
+     modalButton(tr("bnao")),
+     actionButton("ok",tr("bsim"))
     )
     ))
  }

@@ -33,7 +33,9 @@ bank_data <- lapply(seq_len(nrow(banks)), function(i){
     paste0('button_',id,'_'),
     icon=icon('glasses'),
     label = "",
-    onclick = 'Shiny.setInputValue(\"select_button\", this.id, {priority: \"event\"})' ),
+    class = "btn-sm btn-outline-secondary",
+    onclick = 'Shiny.setInputValue(\"select_button\", this.id, {priority: \"event\"})',
+    onmousedown = 'event.stopPropagation()' ),#o botão não marca/desmarca a linha (a tabela seleciona no mousedown)
    stringsAsFactors=FALSE)
 
   names(dad) <- c(tr("narqui"),tr("disci"),tr("assun"),tr("ntipo"),tr("nnivel"),'',tr("visu"))
@@ -47,7 +49,8 @@ lapply(banks$id, function(id){
   DT::datatable(
    bank_data[[id]]()[,-6],
    rownames = TRUE,
-   escape = FALSE
+   escape = FALSE,
+   options = dt_options()
   )
  },server=FALSE)
 })
