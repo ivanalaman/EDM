@@ -29,8 +29,8 @@
   the old file cut at commas (e.g. "Departamento de Estatística") and a
   label that never appeared (course name). English texts and help pages
   revised (question bank, course, subject used consistently). Test
-  tests/translation.R checks
-  that every key used by the app exists in every language.
+  tests/translation.R checks that every key used by the app exists in every
+  language.
   * Question code (.Rnw) runs in the global environment; the app now
   restores it after generating exams, so questions cannot overwrite the
   app's own variables.
