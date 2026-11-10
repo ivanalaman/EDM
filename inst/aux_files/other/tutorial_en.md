@@ -2,56 +2,56 @@
 
 Welcome to the question bank manager!
 
-The reading of this tutorial is important because we want to clarify some points that we consider pertinent for the good use of the manager.
+Please read this tutorial: it explains a few points that matter for using the manager well.
 
 ## Creating a question bank
 
-This menu is intended for those who do not yet have a bank of questions and would like to start contributing their questions. Note that in the first step you must enter your full name and an acronym that will represent your bank. This acronym should contain only three uppercase letters for standardization of the application. If your acronym coincides with others already created, an alert will be triggered warning you to change them.
+This menu is for those who do not have a question bank yet and would like to start contributing their questions. In the first step, enter your full name and an acronym that will represent your bank. The acronym must have exactly three uppercase letters, so that all banks follow the same standard. If your acronym is already in use, an alert will ask you to choose another one.
 
-In the second step, you must choose a _discipline_ and a _subject_ of this discipline. Avoid accents or any type of character when creating the subject / discipline. Follow the suggested example.
+In the second step, choose a _course_ and a _subject_ of that course. Avoid accents and special characters in the course and subject names, and follow the example given.
 
-Then click the **GENERATE BANK!** button so that your base is generated and all other files for the application to recognize its base. Soon after you close the application and restart it again so that your base is recognized.
+Then click the **CREATE BANK!** button to create your bank and all the files the application needs to recognize it. After that, close the application and start it again so that your bank is recognized.
 
-## Creating a new subject/subject
+## Creating a new course/subject
 
-In this menu the user can create new disciplines or subjects related to a discipline that has already been created. For a good functioning of the application, every time you create a new discipline, create at least one subject related to this discipline.
+In this menu you can create new courses, or new subjects of a course that already exists. For the application to work properly, every time you create a new course, create at least one subject for it.
 
-A new discipline or subject will be created each time you click on the button "GENERATE DISCIPLINE" or "GENERATE SUBJECT" respectively. Again, for you to view the disciplines created in the subject-building column, you must restart the application.
+A new course or subject is created each time you click the **CREATE COURSE!** or **CREATE SUBJECT!** button, respectively. Again, to see a newly created course in the column used to create subjects, you must restart the application.
 
-It is important that the disciplines/subjects created are in lowercase letters. If the name is composed, separate it with *underline* (\_). Avoid accents, special characters, and more.
+Course and subject names must be in lowercase letters. If a name has more than one word, separate the words with an *underscore* (\_). Avoid accents and special characters.
 
-## Making a quizz
+## Writing a question
 
-Once you've created your issue bank, you can start scheduling your first question.
+Once you have created your question bank, you can start writing your first question.
 
-In this menu there are two options. Interactive and Non-interactive.
+This menu has two options: Interactive and Non-interactive.
 
 1. Interactive
-   * It is for those who have no knowledge of LaTeX. The user must follow the example suggested in each question. I tried to be as intuitive as possible. After filling in the fields and pressing the save button, a file with the name "myfile.Rnw" will be saved in your system's default folder (usually the *download* folder). You should copy the file into your question bank and edit it if you want, to correct any accentuation problems for example. Read the text on the link https://github.com/ivanalaman/questionbankEDM/tree/master/lang/portuguese_br for more details.
+   * For those who do not know LaTeX. Follow the example given for each type of question; I tried to make it as intuitive as possible. After you fill in the fields and click the save button, a file named "myfile.Rnw" is saved in your system's default folder (usually the *Downloads* folder). Copy the file into your question bank and, if you wish, edit it, for example to fix accented characters. See https://github.com/ivanalaman/questionbankEDM for more details.
 
-2. Not interactive
-   * It is for those who have some knowledge in LaTeX. In this case, for each type of question the source code will be presented. The user must follow the suggested example. A file named "myfile.Rnw" will be saved in your system's default folder (usually the * download * folder). You must copy the file into your question bank. Read the text on the link https://github.com/ivanalaman/questionbankEDM/tree/master/lang/portuguese_br for more details.
+2. Non-interactive
+   * For those who know some LaTeX. The source code of each type of question is shown; follow the example given. A file named "myfile.Rnw" is saved in your system's default folder (usually the *Downloads* folder). Copy the file into your question bank. See https://github.com/ivanalaman/questionbankEDM for more details.
 
-Realize that the questions must have a pattern. This pattern is followed by the [exams](https://cran.r-project.org/web/packages/exams/index.html) package. Therefore, although the application tries to minimize your effort to ask a question, we advise you to visit the official website of the [exams](https://cran.r-project.org/web/packages/exams/index.html) package http://www.r-exams.org/ for deeper knowledge.
+Note that questions must follow a standard format: the one used by the [exams](https://cran.r-project.org/package=exams) package. So, although the application tries to make writing a question as easy as possible, we recommend the official website of the exams package, http://www.r-exams.org/, to learn more.
 
-## Use question bank
+## Using the question bank
 
 Now we are ready to use the application.
 
-In the first column from left to right, edit your test/exercise header.
+In the first column (from the left), edit the header of your exam or exercise sheet.
 
-In the second column you will choose how many tests/exercises you want to generate. For example, if in my classroom there are 10 students, then I will generate 10 files, one for each student. Then, you will choose from which question bank (s) will be composed the question (s) of your test/exercise. After choosing the bank (s) you can choose which question (s) will be part of your evaluation. If you want to see the file before, just right click on the file, and click the *copy link address*, and paste in the browser.
+In the second column, choose how many exams or exercise sheets you want to generate. For example, if there are 10 students in my class, I will generate 10 files, one for each student. Next, choose the question bank(s) from which the questions of your exam will be taken. After choosing the bank(s), select the questions that will be part of your exam. To see a question before using it, click the **View** button in its row.
 
 ## Updating the question bank
 
-The great goal of the application is that you have a bank of questions not only with your questions but also with other teachers. So, if you want to update your bank with questions from other teachers click on the menu *Update question bank!* And then on the *Update* button.
+The main goal of the application is for you to have a question bank with questions not only of your own but also from other teachers. So, to update your bank with questions from other teachers, open the *Update question bank!* menu and click the *Update* button.
 
-At the moment there is no distinction of country, subjects and disciplines. Therefore, updating the question bank will involve downloading all the files that will be on the server.
+At the moment there is no selection by country, course or subject: updating the question bank downloads all the files on the server.
 
 ## Other recommendations
 
-Avoid copying the issue of a bank and put it in your database, as this will double the issues and the idea is not this. If there is anything wrong with the question of a basis that is not yours, send an email to the maintainer of the question bank that will be in the file **REGISTRATION.md** in the https://github.com/ivanalaman/questionbankEDM repository.
+Avoid copying a question from another bank into yours: that would duplicate questions, which is not the idea. If something is wrong with a question in a bank that is not yours, email the maintainer of that bank, listed in the **REGISTRATION.md** file of the https://github.com/ivanalaman/questionbankEDM repository.
 
-Do as the author of the application, be **supportive**, **share**. When placing some questions in your base, send your compress file to email iballaman@uesc.br. After reviewing the file, your question bank will be placed in the https://github.com/ivanalaman/questionbankEDM repository so that other users can access and can also use your questions.
+Do as the author of the application: be **generous** and **share**. After adding some questions to your bank, send your compressed bank to iballaman@uesc.br. After the files are reviewed, your question bank will be added to the https://github.com/ivanalaman/questionbankEDM repository, so that other users can access and use your questions.
 
-If there is any bug in the application and you do not have enough programming intimacy to correct it, send an email to iballaman@uesc.br and report the bug so it can be fixed.
+If you find a *bug* in the application and are not comfortable enough with programming to fix it, email iballaman@uesc.br describing the *bug* so that it can be fixed.
