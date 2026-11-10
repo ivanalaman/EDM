@@ -12,7 +12,7 @@ local({
      class = "btn-outline-primary btn-sm")))
  }
 
- bslib::nav_panel(title = NULL, value = "home", icon = icon("house"),
+ bslib::nav_panel_hidden(value = "home",
   div(class = "edm-page",
    div(class = "edm-hero",
     h1(L("titulo")),

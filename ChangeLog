@@ -36,7 +36,8 @@
   course/subject, write questions, update banks, remove bank), Build exam,
   Grade offline exams, Help and Settings (language, update app, reload,
   close). The home page shows the four steps with buttons that open each
-  one and the data folder. Forms are in cards; question types are tabs.
+  one and the data folder; the brand (GBQ/EDM) in the menu bar goes back
+  to it. Forms are in cards; question types are tabs.
   System fonts only, so the app works without internet.
   * The page is built in the chosen language (no more ~100 reactive labels).
   Changing the language reloads the page (?lang=xx); the choice is saved in

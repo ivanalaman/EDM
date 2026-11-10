@@ -42,3 +42,6 @@ textarea[id^="inputTextToSave"] {
 /* páginas de ajuda (markdown) */
 .edm-text h1 { font-size: 1.9rem; margin-bottom: 1rem; }
 .edm-text h2 { font-size: 1.35rem; margin-top: 1.8rem; }
+
+/* marca da barra (GBQ/EDM): volta à página inicial */
+.edm-brand, .edm-brand:hover, .edm-brand:focus { color: inherit; text-decoration: none; }

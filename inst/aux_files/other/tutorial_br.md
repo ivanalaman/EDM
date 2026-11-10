@@ -2,7 +2,7 @@
 
 Bem-vindos ao gerenciador de banco de questões!
 
-A leitura deste guia é importante, pois esclarece alguns pontos pertinentes para o bom uso do gerenciador. O trabalho segue quatro passos, que aparecem como cartões na página inicial: **criar seu banco**, **escrever questões**, **montar a prova** e **corrigir** a prova offline.
+A leitura deste guia é importante, pois esclarece alguns pontos pertinentes para o bom uso do gerenciador. O trabalho segue quatro passos, que aparecem como cartões na página inicial: **criar seu banco**, **escrever questões**, **montar a prova** e **corrigir** a prova offline. Para voltar à página inicial de qualquer tela, clique em **GBQ**, no canto superior esquerdo.
 
 Todos os seus dados (bancos de questões, cabeçalho das provas e provas geradas) ficam na pasta de dados do EDM, mostrada no pé da página inicial (por padrão, Documentos/EDM). Ela fica fora da pasta do pacote: reinstalar ou atualizar o EDM não a apaga.
 

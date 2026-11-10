@@ -21,7 +21,9 @@ function(req){
 
  bslib::page_navbar(
   id = "navbar",
-  title = tags$span(icon("book-open"), L("gbq")),
+  # a marca leva de volta à página inicial
+  title = actionLink("go_home", tagList(icon("book-open"), L("gbq")), class = "edm-brand", title = L("titulo")),
+  selected = "home",
   window_title = "EDM - Exams Database Manager",
   lang = txt("_html", lang),
   theme = theme,

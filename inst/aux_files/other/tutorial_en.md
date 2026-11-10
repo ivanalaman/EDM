@@ -2,7 +2,7 @@
 
 Welcome to the question bank manager!
 
-Please read this guide: it explains a few points that matter for using the manager well. The work follows four steps, shown as cards on the home page: **create your bank**, **write questions**, **build the exam** and **grade** the offline exam.
+Please read this guide: it explains a few points that matter for using the manager well. The work follows four steps, shown as cards on the home page: **create your bank**, **write questions**, **build the exam** and **grade** the offline exam. To go back to the home page from any screen, click **EDM** in the top left corner.
 
 All your data (question banks, exam header and generated exams) is kept in the EDM data folder, shown at the bottom of the home page (by default, Documents/EDM). It is outside the package folder: reinstalling or updating EDM does not erase it.
 

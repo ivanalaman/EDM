@@ -109,7 +109,7 @@ shinyServer(function(input,output,session){
  })
 
  #+++++++++++++   Página inicial: botões que abrem cada etapa   +++++++++++++++#
- lapply(c("newbank", "write", "exam", "grade"), function(target){
+ lapply(c("home", "newbank", "write", "exam", "grade"), function(target){
   observeEvent(input[[paste0("go_", target)]], bslib::nav_select("navbar", target))
  })
 
