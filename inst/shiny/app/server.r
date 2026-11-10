@@ -60,10 +60,7 @@ shinyServer(function(input,output,session){
  #+++++++++++++             Translate update question bank file!              +++++++++++++++#
 
  output$up_file <- renderUI({
-  file <- switch(input$language,
-   br = "../../aux_files/other/update_br.md",
-   en = "../../aux_files/other/update_en.md"
-  )
+  file <- lang_file("update", input$language)
   html <- markdown::markdownToHTML(file,fragment.only=TRUE)
   Encoding(html) <- 'UTF-8'
   return(HTML(html)) 
@@ -72,10 +69,7 @@ shinyServer(function(input,output,session){
  #+++++++++++++             Translate update app file!              +++++++++++++++#
 
  output$up_appfile <- renderUI({
-  file <- switch(input$language,
-   br = "../../aux_files/other/update_app_br.md",
-   en = "../../aux_files/other/update_app_en.md"
-  )
+  file <- lang_file("update_app", input$language)
   html <- markdown::markdownToHTML(file,fragment.only=TRUE)
   Encoding(html) <- 'UTF-8'
   return(HTML(html)) 
@@ -84,10 +78,7 @@ shinyServer(function(input,output,session){
  #+++++++++++++             Translate update guide!             +++++++++++++++#
 
  output$up_guide <- renderUI({
-  file <- switch(input$language,
-   br = "../../aux_files/other/tutorial_br.md",
-   en = "../../aux_files/other/tutorial_en.md"
-  )
+  file <- lang_file("tutorial", input$language)
   html <- markdown::markdownToHTML(file,fragment.only=TRUE)
   Encoding(html) <- 'UTF-8'
   return(HTML(html))

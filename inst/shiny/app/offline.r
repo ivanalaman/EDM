@@ -86,6 +86,9 @@ read_utf8 <- function(file) paste(readLines(file, warn = FALSE, encoding = "UTF-
 html_escape <- function(x) gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", x, fixed = TRUE), fixed = TRUE), fixed = TRUE)
 
 exams2offline <- function(file, n = 1, dir, name = "prova", header = list(), lang = "br", encoding = "UTF-8"){
+ # textos que o aluno vê (chaves js_* de translation.csv), sem o prefixo
+ jkeys <- grep("^js_", rownames(translation), value = TRUE)
+ ui_text <- stats::setNames(as.list(txt(jkeys, lang)), sub("^js_", "", jkeys))
  exm <- exams::xexams(file, n = n,
   driver = list(sweave = list(quiet = TRUE, encoding = encoding, png = TRUE, pdf = FALSE),
    read = NULL,
@@ -98,7 +101,7 @@ exams2offline <- function(file, n = 1, dir, name = "prova", header = list(), lan
  css <- read_utf8(file.path(offline_template_dir, "offline.css"))
  js  <- read_utf8(file.path(offline_template_dir, "offline.js"))
  qr  <- read_utf8(file.path(offline_template_dir, "qrcode.js"))
- title <- if(is.null(header$title) || !nzchar(header$title)) "Prova" else header$title
+ title <- if(is.null(header$title) || !nzchar(header$title)) txt("js_title", lang) else header$title
 
  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
  files <- character(0)
@@ -107,10 +110,10 @@ exams2offline <- function(file, n = 1, dir, name = "prova", header = list(), lan
   qs <- unname(lapply(exm[[i]], offline_question))#sem nomes: vira lista (array) no JSON
   keys <- lapply(qs, `[[`, "key")
   exam <- c(list(id = id, version = i, title = title), header[setdiff(names(header), "title")])
-  data <- list(lang = lang, exam = exam, questions = lapply(qs, `[[`, "public"), key = offline_obfuscate(keys, id, i))
+  data <- list(lang = lang, locale = txt("_html", lang), txt = ui_text, exam = exam, questions = lapply(qs, `[[`, "public"), key = offline_obfuscate(keys, id, i))
   json <- as.character(jsonlite::toJSON(data, auto_unbox = TRUE, digits = NA, null = "null"))
   json <- gsub("</", "<\\/", json, fixed = TRUE)#não fechar o <script> antes da hora
-  html <- offline_fill(tpl, list(LANG = if(lang == "br") "pt-BR" else "en", TITLE = html_escape(title),
+  html <- offline_fill(tpl, list(LANG = txt("_html", lang), TITLE = html_escape(title),
    CSS = css, QRCODE = qr, JS = js, DATA = json))
   out <- file.path(dir, paste0(name, i, ".html"))
   con <- file(out, "wb"); writeBin(charToRaw(enc2utf8(html)), con); close(con)
@@ -217,20 +220,20 @@ offline_letters <- function(flags) {
  l <- letters[which(vapply(flags, isTRUE, logical(1)))]#which(): índice lógico seria reciclado nas 26 letras
  if(length(l) == 0) "" else paste0(l, ")", collapse = ", ")
 }
-offline_show_number <- function(x, lang_br) format(x, decimal.mark = if(lang_br) "," else ".", trim = TRUE, drop0trailing = TRUE)
-offline_show_answer <- function(k, a, lang_br = TRUE){
+offline_show_number <- function(x, lang) format(x, decimal.mark = txt("_decimal", lang), trim = TRUE, drop0trailing = TRUE)
+offline_show_answer <- function(k, a){
  if(is.null(a)) return("")
  switch(k$t,
   s = if(is.numeric(a)) paste0(letters[a + 1], ")") else "",
   m = offline_letters(a),
   as.character(a)[1])
 }
-offline_show_expected <- function(k, lang_br = TRUE){
+offline_show_expected <- function(k, lang = "en"){
  switch(k$t,
   s = paste0(letters[k$c + 1], ")"),
-  m = { e <- offline_letters(k$c); if(nzchar(e)) e else if(lang_br) "(nenhuma)" else "(none)" },
-  n = paste0(offline_show_number(k$c, lang_br), if(k$tol > 0) paste0(" (± ", offline_show_number(k$tol, lang_br), ")") else ""),
-  e = if(lang_br) "(discursiva)" else "(essay)",
+  m = { e <- offline_letters(k$c); if(nzchar(e)) e else txt("grade_none", lang) },
+  n = paste0(offline_show_number(k$c, lang), if(k$tol > 0) paste0(" (± ", offline_show_number(k$tol, lang), ")") else ""),
+  e = txt("grade_essay", lang),
   as.character(k$c))
 }
 
@@ -267,15 +270,15 @@ offline_save_manual <- function(dir, id, values){
 # (para o professor conferir as respostas abertas e as de texto curto).
 # manual: notas do professor (ver offline_load_manual); substituem a correção automática
 # das respostas de texto e dão nota às discursivas.
-offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
- L <- function(pt, en) if(lang_br) pt else en
+offline_grade <- function(codes, keys, lang = "en", manual = list()){
+ L <- function(key, ...) txt(key, lang, ...)
  codes <- unique(codes)#o mesmo QR lido duas vezes conta uma vez
  rows <- list(); texts <- list()
  for(code in codes){
   x <- tryCatch(offline_decode(code), error = function(e) e)
   if(inherits(x, "error")){
    rows[[length(rows) + 1]] <- list(nome = "", matricula = "", prova = "", versao = NA, concluida = "",
-    nota = NA, nota_tela = NA, questoes = list(), situacao = L("código inválido ou incompleto", "invalid or incomplete code"))
+    nota = NA, nota_tela = NA, questoes = list(), situacao = L("grade_invalid"))
    next
   }
   g <- keys[[x$e]]
@@ -287,8 +290,7 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
    log = if(is.null(x$x)) NULL else as.numeric(unlist(x$x)))
   if(length(ver) == 0){
    rows[[length(rows) + 1]] <- c(base, list(nota = NA, questoes = list(),
-    situacao = if(is.null(g)) L(paste0("gabarito da prova ", x$e, " não encontrado"), paste0("answer key for exam ", x$e, " not found"))
-     else L(paste0("versão ", x$v, " não existe no gabarito"), paste0("version ", x$v, " not in the answer key"))))
+    situacao = if(is.null(g)) L("grade_nokey", x$e) else L("grade_noversion", x$v)))
    next
   }
   qs <- ver[[1]]$questions
@@ -323,8 +325,8 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
     q <- if(k$t == "c") paste0(i, letters[j]) else as.character(i)
     texts[[length(texts) + 1]] <- list(nome = base$nome, matricula = base$matricula, versao = base$versao,
      questao = q,
-     resposta = offline_show_answer(pk, pa, lang_br),
-     esperada = offline_show_expected(pk, lang_br),
+     resposta = offline_show_answer(pk, pa),
+     esperada = offline_show_expected(pk, lang),
      automatica = if(pk$t == "e") NA else offline_score(pk, pa),
      professor = get_manual(q),
      prova = base$prova, chave = offline_manual_key(base$matricula, base$versao, q))
@@ -340,21 +342,20 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   w <- rows[[r]]$situacao
   # compara com a correção automática: os ajustes do professor não contam como diferença
   if(!nzchar(w) && !is.null(rows[[r]]$nota_auto) && !is.na(rows[[r]]$nota_auto) && !is.na(rows[[r]]$nota_tela) && abs(rows[[r]]$nota_auto - rows[[r]]$nota_tela) > 0.011)
-   w <- L("nota da tela diferente da recalculada (verificar)", "on-screen grade differs from recomputed grade (check)")
+   w <- L("grade_mismatch")
   rows[[r]]$situacao <- w
  }
  for(r in seq_along(rows)){
   lg <- rows[[r]]$log
   if(length(lg) == 3 && lg[1] > 0){
-   msg <- L(paste0("saiu da prova ", lg[1], " vez(es)", if(lg[3] > 0) paste0(" (fechou e reabriu ", lg[3], ")") else "", ", ", offline_duration(lg[2]), " fora"),
-    paste0("left the exam ", lg[1], " time(s)", if(lg[3] > 0) paste0(" (closed and reopened ", lg[3], ")") else "", ", ", offline_duration(lg[2]), " away"))
+   msg <- paste0(L("grade_exits", lg[1]), if(lg[3] > 0) L("grade_reopened", lg[3]) else "", L("grade_away", offline_duration(lg[2])))
    rows[[r]]$situacao <- paste(c(rows[[r]]$situacao[nzchar(rows[[r]]$situacao)], msg), collapse = "; ")
   }
  }
  ids <- vapply(rows, function(r) paste(r$prova, r$matricula), character(1))
  dup <- ids %in% ids[duplicated(ids)] & vapply(rows, function(r) nzchar(r$matricula), logical(1))
  for(r in which(dup)) rows[[r]]$situacao <- paste(c(rows[[r]]$situacao[nzchar(rows[[r]]$situacao)],
-  L("matrícula com mais de um código", "student ID with more than one code")), collapse = "; ")
+  L("grade_dup")), collapse = "; ")
 
  nq <- max(0, vapply(rows, function(r) length(r$questoes), integer(1)))
  tab <- data.frame(
@@ -371,15 +372,14 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
  for(i in seq_len(nq)){
   tab[[paste0("Q", i)]] <- vapply(rows, function(r){
    f <- offline_part(r$questoes, i)
-   if(is.null(f)) "" else if(is.na(f)) "D" else format(round(f, 2), nsmall = 0, decimal.mark = if(lang_br) "," else ".")
+   if(is.null(f)) "" else if(is.na(f)) "D" else format(round(f, 2), nsmall = 0, decimal.mark = L("_decimal"))
   }, character(1))
  }
  tab$Situacao <- vapply(rows, `[[`, "", "situacao")
- names(tab)[c(2, 3, 4, 6, 7, 8, 9, ncol(tab))] <- if(lang_br) c("Matrícula", "Versão", "Concluída em", "Nota na tela", "Discursivas pendentes", "Saídas", "Tempo fora", "Situação")
-  else c("Student ID", "Version", "Finished at", "On-screen grade", "Pending essays", "Exits", "Time away", "Status")
- if(!lang_br) names(tab)[c(1, 5)] <- c("Name", "Grade")
+ names(tab)[c(1:9, ncol(tab))] <- L(c("col_name", "col_id", "col_version", "col_finished", "col_grade", "col_screen",
+  "col_pending", "col_exits", "col_away", "col_status"))
 
- txt <- if(length(texts) == 0) data.frame() else data.frame(
+ tx <- if(length(texts) == 0) data.frame() else data.frame(
   Nome = vapply(texts, `[[`, "", "nome"),
   Matricula = vapply(texts, `[[`, "", "matricula"),
   Versao = vapply(texts, `[[`, 0L, "versao"),
@@ -389,18 +389,17 @@ offline_grade <- function(codes, keys, lang_br = TRUE, manual = list()){
   Automatica = vapply(texts, function(t) as.numeric(t$automatica), numeric(1)),
   Professor = vapply(texts, function(t) as.numeric(t$professor), numeric(1)),
   stringsAsFactors = FALSE)
- if(nrow(txt) > 0) names(txt) <- if(lang_br) c("Nome", "Matrícula", "Versão", "Questão", "Resposta do aluno", "Resposta esperada", "Pontuação automática", "Nota do professor")
-  else c("Name", "Student ID", "Version", "Question", "Student answer", "Expected answer", "Automatic score", "Teacher's grade")
+ if(nrow(tx) > 0) names(tx) <- L(c("col_name", "col_id", "col_version", "col_question", "col_answer", "col_expected", "col_auto", "col_teacher"))
  # prova e chave de cada linha de texto, para gravar a nota que o professor digitar
  text_keys <- data.frame(prova = vapply(texts, function(t) as.character(t$prova), character(1)),
   chave = vapply(texts, function(t) as.character(t$chave), character(1)), stringsAsFactors = FALSE)
- list(grades = tab, texts = txt, text_keys = text_keys, n_codes = length(codes))
+ list(grades = tab, texts = tx, text_keys = text_keys, n_codes = length(codes))
 }
 
-# CSV para o Excel em português (separador ";", vírgula decimal, UTF-8 com BOM para os acentos)
-write_csv_excel <- function(x, file, lang_br = TRUE){
- txt <- if(lang_br) capture.output(utils::write.csv2(x, row.names = FALSE, na = ""))
-  else capture.output(utils::write.csv(x, row.names = FALSE, na = ""))
+# CSV para o Excel do idioma (pt: separador ";" e vírgula decimal; en: "," e ponto), UTF-8 com BOM para os acentos
+write_csv_excel <- function(x, file, lang = "en"){
+ out <- capture.output(utils::write.table(x, row.names = FALSE, na = "", sep = txt("_csvsep", lang),
+  dec = txt("_decimal", lang), qmethod = "double"))
  con <- file(file, "wb"); on.exit(close(con))
- writeBin(c(as.raw(c(0xef, 0xbb, 0xbf)), charToRaw(enc2utf8(paste(txt, collapse = "\r\n")))), con)
+ writeBin(c(as.raw(c(0xef, 0xbb, 0xbf)), charToRaw(enc2utf8(paste(out, collapse = "\r\n")))), con)
 }

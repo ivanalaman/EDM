@@ -20,6 +20,15 @@
   * New: when generating an exam fails, the app checks whether LaTeX is
   available (e.g. disconnected drive) and compiles question by question to
   show which file failed, the real error (R or LaTeX log) and how to fix it.
+  * Translations moved from the binary inst/aux_files/other/translation.bin to
+  inst/lang/translation.csv (UTF-8, one column per language; see
+  inst/lang/README.md). A new language is just a new column: it appears in
+  the language selector and missing texts fall back to English. Texts that
+  were hard-coded in br/en (error messages, grading tab, question generator,
+  offline exam shown to students) are now in the same file. Fixed texts that
+  the old file cut at commas (e.g. "Departamento de Estatística") and a
+  label that never appeared (course name). Test tests/translation.R checks
+  that every key used by the app exists in every language.
   * Question code (.Rnw) runs in the global environment; the app now
   restores it after generating exams, so questions cannot overwrite the
   app's own variables.

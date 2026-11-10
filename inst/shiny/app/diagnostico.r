@@ -5,24 +5,16 @@
 #  - leem o erro real no .log do LaTeX;
 #  - compilam questão por questão para apontar o arquivo com problema;
 #  - traduzem os erros mais comuns em instruções de como resolver.
+# lang: código do idioma (coluna de translation.csv)
 
 # NULL se o pdflatex está disponível; senão, um texto explicando o que verificar
-latex_problem <- function(lang_br = TRUE){
+latex_problem <- function(lang = "en"){
  if(nzchar(Sys.which("pdflatex"))) return(NULL)
  dirs <- grep("tex", strsplit(Sys.getenv("PATH"), .Platform$path.sep)[[1]], value = TRUE, ignore.case = TRUE)
  dirs <- unique(dirs[nzchar(dirs)])
  missing <- dirs[!dir.exists(dirs)]
- if(length(missing) > 0){
-  if(lang_br) paste0("O LaTeX (pdflatex) não foi encontrado. O PATH do Windows aponta para ",
-   paste(missing, collapse = " e "), ", mas essa pasta não existe neste momento. ",
-   "Se o LaTeX está instalado num disco externo ou em outra partição, verifique se o disco está conectado e reinicie o aplicativo.")
-  else paste0("LaTeX (pdflatex) was not found. The PATH points to ", paste(missing, collapse = " and "),
-   ", but that folder does not exist right now. If LaTeX is installed on an external drive or another partition, ",
-   "check that it is connected and restart the app.")
- } else {
-  if(lang_br) "O LaTeX (pdflatex) não foi encontrado neste computador. Instale um LaTeX (por exemplo, no console do R: tinytex::install_tinytex(), ou o MiKTeX/TeX Live) e reinicie o aplicativo."
-  else "LaTeX (pdflatex) was not found on this computer. Install a LaTeX distribution (e.g. in the R console: tinytex::install_tinytex(), or MiKTeX/TeX Live) and restart the app."
- }
+ if(length(missing) > 0) txt("diag_latex_path", lang, missing)
+ else txt("diag_latex_missing", lang)
 }
 
 # Erro do LaTeX lido do .log: da linha "! ..." até a linha "l.<n> ..." onde ele parou
@@ -39,43 +31,31 @@ latex_log_error <- function(dir){
  NULL
 }
 
-# Dica de como resolver, a partir do texto do erro (R ou LaTeX)
-error_hint <- function(msg, lang_br = TRUE){
+# Dica de como resolver, a partir do texto do erro (R ou LaTeX).
+# As mensagens do R podem vir em português ou inglês, conforme o idioma do R.
+error_hint <- function(msg, lang = "en"){
  m <- paste(msg, collapse = " ")
- pick <- function(pt, en) if(lang_br) pt else en
  grab <- function(re) sub(re, "\\1", regmatches(m, regexpr(re, m, perl = TRUE)), perl = TRUE)
  if(grepl("sem definir um mirror|without setting a mirror", m))
-  return(pick("A questão tenta instalar um pacote (install.packages) durante a geração. Instale o pacote uma vez no console do R e retire o install.packages da questão.",
-   "The question tries to install a package (install.packages) while generating. Install the package once in the R console and remove install.packages from the question."))
- if(grepl("(não há nenhum pacote chamado|there is no package called) .([^ ]+).", m)){
-  p <- gsub("[^A-Za-z0-9.]", "", grab("(?:pacote chamado|package called) .([A-Za-z0-9.]+)."))
-  return(pick(paste0("Instale o pacote no console do R: install.packages(\"", p, "\")"),
-   paste0("Install the package in the R console: install.packages(\"", p, "\")")))
- }
- if(grepl("(objeto|object) '[^']+' (não encontrado|not found)", m)){
-  o <- grab("(?:objeto|object) '([^']+)'")
-  return(pick(paste0("A questão usa '", o, "', que não é criado nela (talvez fosse criado por outra questão). Defina '", o, "' no bloco R da própria questão."),
-   paste0("The question uses '", o, "', which it does not create (maybe another question did). Define '", o, "' in the question's own R chunk.")))
- }
+  return(txt("diag_install", lang))
+ if(grepl("(não há nenhum pacote chamado|there is no package called) .([^ ]+).", m))
+  return(txt("diag_package", lang, gsub("[^A-Za-z0-9.]", "", grab("(?:pacote chamado|package called) .([A-Za-z0-9.]+)."))))
+ if(grepl("(objeto|object) '[^']+' (não encontrado|not found)", m))
+  return(txt("diag_object", lang, grab("(?:objeto|object) '([^']+)'")))
  if(grepl("multibyte|invalid input|caractere multibyte", m))
-  return(pick("O arquivo não está em UTF-8. Abra-o no editor e salve com a codificação UTF-8.",
-   "The file is not UTF-8. Open it in the editor and save it with UTF-8 encoding."))
+  return(txt("diag_utf8", lang))
  if(grepl("Undefined control sequence", m))
-  return(pick("Comando LaTeX desconhecido: confira a grafia do comando que aparece na linha do erro (ou falta um pacote LaTeX no modelo da prova).",
-   "Unknown LaTeX command: check the spelling of the command shown in the error line (or a LaTeX package is missing in the exam template)."))
+  return(txt("diag_undefined", lang))
  if(grepl("Missing \\$ inserted", m))
-  return(pick("Símbolo matemático (_, ^, \\alpha, ...) fora do modo matemático: coloque-o entre $...$.",
-   "Math symbol (_, ^, \\alpha, ...) outside math mode: put it between $...$."))
+  return(txt("diag_dollar", lang))
  if(grepl("File `[^']+' not found", m))
-  return(pick(paste0("Arquivo não encontrado: ", grab("File `([^']+)' not found"), ". Se for uma figura, confira o caminho; se for um pacote LaTeX (.sty), instale-o."),
-   paste0("File not found: ", grab("File `([^']+)' not found"), ". If it is a figure, check the path; if it is a LaTeX package (.sty), install it.")))
+  return(txt("diag_file", lang, grab("File `([^']+)' not found")))
  if(grepl("Missing \\} inserted|Extra \\}|Runaway argument", m))
-  return(pick("Chaves { } desbalanceadas na questão.", "Unbalanced braces { } in the question."))
+  return(txt("diag_braces", lang))
  if(grepl("Misplaced alignment tab character", m))
-  return(pick("Caractere & fora de uma tabela: escreva \\& para mostrar o símbolo.", "& character outside a table: write \\& to print it."))
+  return(txt("diag_amp", lang))
  if(grepl("Unicode character", m))
-  return(pick("Caractere especial que o LaTeX não reconhece: troque-o ou use o comando LaTeX equivalente.",
-   "Special character that LaTeX does not support: replace it or use the equivalent LaTeX command."))
+  return(txt("diag_unicode", lang))
  NULL
 }
 
@@ -84,7 +64,7 @@ clean_error <- function(x) sub("^chunk [0-9]+ ", "", trimws(gsub("\\s+", " ", pa
 
 # Compila cada questão sozinha e devolve as que falham, com o erro e a dica.
 # compile_one(file, tdir) deve gerar a questão (n = 1) usando tdir como pasta temporária.
-diagnose_questions <- function(files, compile_one, lang_br = TRUE, progress = NULL){
+diagnose_questions <- function(files, compile_one, lang = "en", progress = NULL){
  out <- list()
  for(i in seq_along(files)){
   if(!is.null(progress)) progress(i, length(files))
@@ -94,7 +74,7 @@ diagnose_questions <- function(files, compile_one, lang_br = TRUE, progress = NU
   if(!is.null(err)){
    detail <- latex_log_error(td)
    msg <- if(!is.null(detail)) detail else clean_error(err)
-   out[[length(out) + 1]] <- list(file = files[i], error = msg, hint = error_hint(c(err, msg), lang_br))
+   out[[length(out) + 1]] <- list(file = files[i], error = msg, hint = error_hint(c(err, msg), lang))
   }
   unlink(td, recursive = TRUE)
  }
@@ -102,22 +82,21 @@ diagnose_questions <- function(files, compile_one, lang_br = TRUE, progress = NU
 }
 
 # Conteúdo da janela de erro
-error_report_ui <- function(title, problems, overall = NULL, lang_br = TRUE, max_show = 10){
+error_report_ui <- function(title, problems, overall = NULL, lang = "en", max_show = 10){
  items <- lapply(head(problems, max_show), function(p){
   div(style = "margin-bottom:12px;padding:8px 10px;border-left:4px solid #b42318;background:#fdecea",
-   strong(if(lang_br) "Questão: " else "Question: "), code(p$file), br(),
+   strong(txt("diag_question", lang)), code(p$file), br(),
    tags$pre(style = "white-space:pre-wrap;margin:6px 0;font-size:12px", paste(p$error, collapse = "\n")),
-   if(!is.null(p$hint)) tagList(strong(if(lang_br) "Como resolver: " else "How to fix: "), p$hint))
+   if(!is.null(p$hint)) tagList(strong(txt("diag_howfix", lang)), p$hint))
  })
  tagList(
   p(strong(title)),
-  if(length(problems) > 0) p(if(lang_br) paste0(length(problems), " questão(ões) com problema:") else paste0(length(problems), " question(s) with problems:")),
+  if(length(problems) > 0) p(txt("diag_n", lang, length(problems))),
   items,
-  if(length(problems) > max_show) p(if(lang_br) paste0("... e mais ", length(problems) - max_show, ".") else paste0("... and ", length(problems) - max_show, " more.")),
+  if(length(problems) > max_show) p(txt("diag_more", lang, length(problems) - max_show)),
   if(length(problems) == 0 && !is.null(overall)) tagList(
-   p(if(lang_br) "Cada questão compila sozinha; o erro aparece só na prova completa (cabeçalho ou combinação das questões):"
-     else "Each question compiles alone; the error only appears in the full exam (header or combination of questions):"),
+   p(txt("diag_overall", lang)),
    tags$pre(style = "white-space:pre-wrap;font-size:12px", paste(overall, collapse = "\n")),
-   { h <- error_hint(overall, lang_br); if(!is.null(h)) tagList(strong(if(lang_br) "Como resolver: " else "How to fix: "), h) })
+   { h <- error_hint(overall, lang); if(!is.null(h)) tagList(strong(txt("diag_howfix", lang)), h) })
  )
 }

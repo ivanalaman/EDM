@@ -15,15 +15,14 @@ sup_inputs <- function() file.path(sup_dir,c("aval.tex",
 # Quando a geração falha: compila questão por questão (com barra de progresso) e
 # mostra qual arquivo tem problema, o erro real e como resolver (ver diagnostico.r)
 show_generation_error <- function(title, que, compile_one, err, tdir = NULL){
- lang_br <- identical(input$language, "br")
- setProgress(message = if(lang_br) "Procurando a questão com problema..." else "Looking for the question with the problem...")
- problems <- with_qbank(diagnose_questions(que, compile_one, lang_br,
+ setProgress(message = tr("gen_searching"))
+ problems <- with_qbank(diagnose_questions(que, compile_one, input$language,
   progress = function(i, n) setProgress(value = 30 * i / n, detail = paste0(i, "/", n))))
  overall <- if(!is.null(tdir)) latex_log_error(tdir) else NULL
  if(is.null(overall)) overall <- clean_error(attr(err, "condition")$message)
  showModal(modalDialog(
    title = uiOutput("tirefreshapp"),
-   error_report_ui(title, problems, overall, lang_br),
+   error_report_ui(title, problems, overall, input$language),
    footer = modalButton("OK!"),
    size = 'l',
    easyClose = TRUE
@@ -45,9 +44,8 @@ observeEvent(input$downloadPDF,{
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
-  lang_br <- identical(input$language, "br")
-  title <- if(lang_br) "Não foi possível gerar o PDF." else "Could not generate the PDF."
-  latex <- latex_problem(lang_br)
+  title <- tr("gen_fail_pdf")
+  latex <- latex_problem(input$language)
 
   if(!is.null(latex)){
    showModal(modalDialog(
@@ -89,7 +87,6 @@ observeEvent(input$downloadXML,{
  withProgress(message = tr("mgerfiles"),min=0,max=30,{
   Sys.sleep(1)
 
-  lang_br <- identical(input$language, "br")
   que <- rel_qbank(questions())
 
   res <- try(with_qbank(exams2moodle(que,
@@ -98,7 +95,7 @@ observeEvent(input$downloadXML,{
    encoding = "UTF-8")),silent = TRUE)
 
   if(inherits(res, "try-error")){
-   show_generation_error(if(lang_br) "Não foi possível gerar o arquivo XML." else "Could not generate the XML file.", que,
+   show_generation_error(tr("gen_fail_xml"), que,
     function(f, td) exams2moodle(f, n = 1, dir = tempfile("edm_out"), tdir = td, encoding = "UTF-8"),
     res)
   }else{
@@ -113,13 +110,12 @@ observeEvent(input$downloadOffline,{
   Sys.sleep(1)
 
   que <- rel_qbank(questions())
-  br <- identical(input$language, "br")
 
   res <- try(with_qbank(exams2offline(que,
    n = input$numquestion,
    dir = exams_dir,
-   name = if(br) "prova" else "exam",
-   lang = if(br) "br" else "en",
+   name = tr("_exam_file"),
+   lang = input$language,
    header = list(title = read_sup('aval.tex', ''),
     unit = read_sup('unid.tex', ''),
     discipline = read_sup('disc.tex', ''),
@@ -128,14 +124,13 @@ observeEvent(input$downloadOffline,{
     teacher = read_sup('nome.tex', '')))),silent = TRUE)
 
   if(inherits(res,"try-error")){
-   show_generation_error(if(br) "Não foi possível gerar a prova offline." else "Could not generate the offline exam.", que,
+   show_generation_error(tr("gen_fail_offline"), que,
     function(f, td) exams2offline(f, n = 1, dir = tempfile("edm_out")),
     res)
   }else{
    saved_modal(
      p(paste(basename(res$files), collapse = ", ")),
-     p(strong(if(br) paste0("Não envie aos alunos o arquivo ", basename(res$key_file), ": ele contém o gabarito e serve para você recorrigir as provas.")
-      else paste0("Do not send ", basename(res$key_file), " to the students: it contains the answer key, used to regrade the exams."))))
+     p(strong(tr("gen_no_send", basename(res$key_file)))))
   }
  })
  })
@@ -166,11 +161,11 @@ observeEvent(input$select_button, {
 
                if("try-error"%in% class(res)){
                  msg <- attr(res,"condition")$message
-                 hint <- error_hint(msg, identical(input$language, "br"))
+                 hint <- error_hint(msg, input$language)
                  showModal(modalDialog(
                                        title = uiOutput("tirefreshapp"),
                                        p(paste0(tr("merrorhtml1"), msg)),
-                                       if(!is.null(hint)) p(strong(if(identical(input$language, "br")) "Como resolver: " else "How to fix: "), hint),
+                                       if(!is.null(hint)) p(strong(tr("diag_howfix")), hint),
                                        footer = modalButton("OK!"),
                                        size='m'
                                        ))

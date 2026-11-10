@@ -2,9 +2,7 @@
 # O professor cola os códigos de verificação dos alunos (ou carrega os .txt / o CSV do leitor
 # de QR Code); cada código é recorrigido com o gabarito da prova (<nome>_gabarito_<id>.json).
 
-Lc <- function(pt, en) if(identical(input$language, "br")) pt else en
-
-output$tcorrigir <- renderText(Lc("Corrigir prova offline", "Grade offline exams"))
+output$tcorrigir <- renderText(tr("corr_tab"))
 
 # gabaritos guardados em EDM/provas (o id da prova vem dentro de cada código)
 corr_key_files <- function() list.files(exams_dir, pattern = "_gabarito_[0-9a-f]+\\.json$", full.names = TRUE)
@@ -12,20 +10,17 @@ corr_key_files <- function() list.files(exams_dir, pattern = "_gabarito_[0-9a-f]
 output$corr_panel <- renderUI({
  found <- corr_key_files()
  wellPanel(style = "overflow-wrap:anywhere",#caminhos longos quebram a linha em vez de sair do painel
-  h4(Lc("1. Gabaritos", "1. Answer keys")),
-  if(length(found) > 0)
-   helpText(Lc(paste0(length(found), " gabarito(s) encontrado(s) em ", normalizePath(exams_dir), ". O gabarito certo é escolhido pelo número da prova que vem no código."),
-    paste0(length(found), " answer key(s) found in ", normalizePath(exams_dir), ". The right key is chosen by the exam number inside each code.")))
-  else helpText(Lc(paste0("Nenhum gabarito em ", normalizePath(exams_dir), ". Carregue o arquivo prova_gabarito_<número>.json abaixo."),
-   paste0("No answer key in ", normalizePath(exams_dir), ". Load the exam_gabarito_<number>.json file below."))),
-  fileInput("corr_keys_upload", Lc("Outros gabaritos (.json), se estiverem em outra pasta:", "Other answer keys (.json), if stored elsewhere:"),
-   multiple = TRUE, accept = ".json", buttonLabel = Lc("Procurar...", "Browse..."), placeholder = ""),
-  h4(Lc("2. Códigos dos alunos", "2. Students' codes")),
-  textAreaInput("corr_codes", Lc("Cole os códigos (um por linha, ou o conteúdo do CSV do leitor de QR Code):", "Paste the codes (one per line, or the content of the QR reader's CSV):"),
+  h4(tr("corr_keys")),
+  if(length(found) > 0) helpText(tr("corr_keys_found", length(found), normalizePath(exams_dir)))
+  else helpText(tr("corr_keys_none", normalizePath(exams_dir), tr("_exam_file"))),
+  fileInput("corr_keys_upload", tr("corr_keys_upload"),
+   multiple = TRUE, accept = ".json", buttonLabel = tr("corr_browse"), placeholder = ""),
+  h4(tr("corr_codes")),
+  textAreaInput("corr_codes", tr("corr_paste"),
    value = or_default(isolate(input$corr_codes), ""), rows = 8, width = "100%", placeholder = "EDM1...."),
-  fileInput("corr_code_files", Lc("ou carregue arquivos de resposta (.txt) / CSV do leitor de QR Code:", "or load answer files (.txt) / QR reader CSV:"),
-   multiple = TRUE, accept = c(".txt", ".csv"), buttonLabel = Lc("Procurar...", "Browse..."), placeholder = ""),
-  actionButton("corr_run", Lc("Corrigir", "Grade"), icon = icon("check"), class = "btn-primary")
+  fileInput("corr_code_files", tr("corr_files"),
+   multiple = TRUE, accept = c(".txt", ".csv"), buttonLabel = tr("corr_browse"), placeholder = ""),
+  actionButton("corr_run", tr("corr_run"), icon = icon("check"), class = "btn-primary")
  )
 })
 
@@ -46,7 +41,7 @@ observeEvent(corr_input(), {
 
 corr_result <- reactive({
  ci <- corr_input()
- r <- offline_grade(ci$codes, ci$keys, identical(input$language, "br"), corr_manual())
+ r <- offline_grade(ci$codes, ci$keys, input$language, corr_manual())
  r$n_found <- length(ci$codes)
  r
 })
@@ -54,19 +49,17 @@ corr_result <- reactive({
 output$corr_summary <- renderUI({
  r <- corr_result()
  if(r$n_found == 0)
-  return(div(class = "alert alert-warning", Lc("Nenhum código encontrado. Os códigos começam com EDM1.", "No code found. Codes start with EDM1.")))
+  return(div(class = "alert alert-warning", tr("corr_nocode")))
  sit <- r$grades[[ncol(r$grades)]]
  n_warn <- sum(nzchar(sit))
  n_pend <- sum(r$grades[[7]], na.rm = TRUE)#coluna "Discursivas pendentes"
  tagList(
-  p(strong(Lc(paste0(nrow(r$grades), " aluno(s) corrigido(s)"), paste0(nrow(r$grades), " student(s) graded"))),
-   if(r$n_found > r$n_codes) Lc(paste0(" (", r$n_found - r$n_codes, " código(s) repetido(s) ignorado(s))"), paste0(" (", r$n_found - r$n_codes, " repeated code(s) ignored)"))),
-  if(n_warn > 0) div(class = "alert alert-danger", Lc(paste0(n_warn, " linha(s) pedem atenção: veja a coluna Situação."), paste0(n_warn, " row(s) need attention: see the Status column."))),
-  if(n_pend > 0) div(class = "alert alert-info", Lc(paste0(n_pend, " questão(ões) discursiva(s) ainda sem nota: dê a nota na tabela de respostas em texto, mais abaixo."),
-   paste0(n_pend, " essay question(s) still ungraded: grade them in the text answers table below."))),
-  helpText(Lc("Nota de 0 a 10 recalculada com o gabarito e com as notas que você deu. Discursivas ainda sem nota (D) não entram. Q1, Q2...: fração de acerto em cada questão.",
-   "Grade from 0 to 10 recomputed with the answer key and the grades you gave. Essays not yet graded (D) are not included. Q1, Q2...: fraction correct in each question.")),
-  downloadButton("corr_download_grades", Lc("Baixar notas (Excel/CSV)", "Download grades (Excel/CSV)")),
+  p(strong(tr("corr_n", nrow(r$grades))),
+   if(r$n_found > r$n_codes) tr("corr_repeated", r$n_found - r$n_codes)),
+  if(n_warn > 0) div(class = "alert alert-danger", tr("corr_warn", n_warn)),
+  if(n_pend > 0) div(class = "alert alert-info", tr("corr_pending", n_pend)),
+  helpText(tr("corr_help")),
+  downloadButton("corr_download_grades", tr("corr_dl_grades")),
   br(), br()
  )
 })
@@ -78,7 +71,7 @@ output$corr_grades <- DT::renderDataTable({
  sit <- names(g)[ncol(g)]
  DT::formatStyle(
   DT::formatRound(DT::datatable(g, rownames = FALSE, options = list(pageLength = 50, scrollX = TRUE)),
-   c(5, 6), digits = 2, dec.mark = Lc(",", ".")),
+   c(5, 6), digits = 2, dec.mark = tr("_decimal")),
   sit, target = "row", backgroundColor = DT::styleEqual("", "transparent", default = "#fdecea"))
 })
 
@@ -86,10 +79,9 @@ output$corr_texts_title <- renderUI({
  r <- corr_result()
  req(nrow(r$texts) > 0)
  tagList(br(),
-  h4(Lc("Respostas dos alunos, questão por questão", "Students' answers, question by question")),
-  helpText(Lc("Uma linha por questão (nas questões mistas, uma por lacuna). Para dar ou ajustar a nota, clique duas vezes na célula da coluna \"Nota do professor\" e digite um valor de 0 a 1 (1 = questão ou lacuna inteira, 0,5 = metade). Apague o valor para voltar à correção automática. As notas são salvas sozinhas e a tabela de notas é recalculada. Use a busca para filtrar por aluno ou questão.",
-   "One row per question (in mixed questions, one per blank). To give or adjust a grade, double-click the cell in the \"Teacher's grade\" column and type a value from 0 to 1 (1 = whole question or blank, 0.5 = half). Clear the value to go back to the automatic grade. Grades are saved automatically and the grades table is recomputed. Use the search box to filter by student or question.")),
-  downloadButton("corr_download_texts", Lc("Baixar respostas (Excel/CSV)", "Download answers (Excel/CSV)")),
+  h4(tr("corr_texts_title")),
+  helpText(tr("corr_texts_help")),
+  downloadButton("corr_download_texts", tr("corr_dl_texts")),
   br(), br())
 })
 
@@ -114,7 +106,7 @@ observeEvent(input$corr_texts_cell_edit, {
  v <- trimws(as.character(e$value))
  num <- offline_number(v)
  if(nzchar(v) && (is.na(num) || num < 0 || num > 1)){
-  showNotification(Lc("Digite um valor de 0 a 1 (por exemplo 0,5).", "Type a value from 0 to 1 (e.g. 0.5)."), type = "error")
+  showNotification(tr("corr_bad_value"), type = "error")
  } else {
   man <- corr_manual()
   vals <- man[[key$prova]]
@@ -128,11 +120,11 @@ observeEvent(input$corr_texts_cell_edit, {
 })
 
 output$corr_download_grades <- downloadHandler(
- filename = function() paste0(Lc("notas_", "grades_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
- content = function(file) write_csv_excel(corr_result()$grades, file, identical(input$language, "br"))
+ filename = function() paste0(tr("corr_file_grades"), format(Sys.Date(), "%Y%m%d"), ".csv"),
+ content = function(file) write_csv_excel(corr_result()$grades, file, input$language)
 )
 
 output$corr_download_texts <- downloadHandler(
- filename = function() paste0(Lc("respostas_", "answers_"), format(Sys.Date(), "%Y%m%d"), ".csv"),
- content = function(file) write_csv_excel(corr_result()$texts, file, identical(input$language, "br"))
+ filename = function() paste0(tr("corr_file_texts"), format(Sys.Date(), "%Y%m%d"), ".csv"),
+ content = function(file) write_csv_excel(corr_result()$texts, file, input$language)
 )

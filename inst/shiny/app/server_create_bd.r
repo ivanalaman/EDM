@@ -108,7 +108,7 @@ observeEvent(input$gerarb, {
    showModal(modalDialog(
      title = uiOutput("tirefreshapp"),
      uiOutput("merefreshapp"),
-     msg_path(pathbank, "Banco de questões criado em:", "Question bank created at:"),
+     msg_path(pathbank, "path_bank"),
      footer = tagList(
       actionButton('closecreatebd',"Ok!")
       ),

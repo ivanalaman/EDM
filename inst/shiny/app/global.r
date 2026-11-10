@@ -135,7 +135,45 @@ to_utf8 <- function(que){
   as.vector(que)
 }
 
+#++++++++++++++ Idiomas ++++++++++++++#
+# Todos os textos da interface ficam em inst/lang/translation.csv: uma linha por texto
+# (coluna key) e uma coluna por idioma (br, en, ...). Para um idioma novo basta acrescentar
+# uma coluna (ex.: es); o que ficar vazio aparece em inglês. Ver inst/lang/README.md.
+read_translation <- function(file){
+ x <- utils::read.csv(file, fileEncoding = "UTF-8-BOM", colClasses = "character",
+  na.strings = character(0), check.names = FALSE)
+ x <- x[nzchar(x$key), , drop = FALSE]
+ rownames(x) <- x$key
+ x[setdiff(names(x), "key")]
+}
+translation <- read_translation("../../lang/translation.csv")
+languages <- names(translation)
+
+# Texto da chave no idioma lang (vazio -> inglês; chave desconhecida -> a própria chave).
+# {1}, {2}, ... são trocados pelos argumentos seguintes.
+# A tabela fica guardada na própria função: o código das questões (.Rnw) roda no ambiente
+# global e poderia sobrescrever a variável translation enquanto a prova é gerada.
+txt <- local({
+ tab <- translation
+ function(key, lang = "en", ...){
+  if(is.null(lang) || !lang %in% names(tab)) lang <- "en"
+  out <- vapply(key, function(k){
+   if(!k %in% rownames(tab)) return(k)
+   v <- tab[k, lang]
+   if(!nzchar(v)) v <- tab[k, "en"]
+   v
+  }, "", USE.NAMES = FALSE)
+  args <- list(...)
+  for(i in seq_along(args)) out <- gsub(paste0("{", i, "}"), paste(args[[i]], collapse = ", "), out, fixed = TRUE)
+  out
+ }
+})
+
+# Arquivo de ajuda no idioma (ex.: tutorial_br.md); sem tradução, usa o inglês
+lang_file <- function(name, lang){
+ f <- file.path("../../aux_files/other", paste0(name, "_", lang, ".md"))
+ if(file.exists(f)) f else file.path("../../aux_files/other", paste0(name, "_en.md"))
+}
+
 source("offline.r", local = TRUE, encoding = "UTF-8")#prova offline (HTML autônomo)
 source("diagnostico.r", local = TRUE, encoding = "UTF-8")#mensagens de erro ao gerar provas
-
-load("../../aux_files/other/translation.bin")

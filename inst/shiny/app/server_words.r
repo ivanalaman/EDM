@@ -1,10 +1,9 @@
-tr <- function(text){ # translates text into current language
-  sapply(text,function(s) translation[[s]][[input$language]], USE.NAMES=FALSE)
-}
+# Texto no idioma escolhido (ver txt() em global.r); {1}, {2}... recebem os argumentos seguintes
+tr <- function(key, ...) txt(key, input$language, ...)
 
 # Linha "onde a pasta está" para as mensagens de criação/atualização
-msg_path <- function(path, label_br = "Pasta criada em:", label_en = "Folder created at:"){
-  p(strong(if(identical(input$language, "br")) label_br else label_en), br(),
+msg_path <- function(path, label_key){
+  p(strong(tr(label_key)), br(),
     code(normalizePath(path, winslash = "\\", mustWork = FALSE)))
 }
 
@@ -59,7 +58,7 @@ output$templ7        <- renderText({ tr("templ7")    })
 output$templ8        <- renderText({ tr("templ8")    })
 output$botpdf        <- renderText({ tr("botpdf")    })
 output$botxml        <- renderText({ tr("botxml")    })
-output$botoffline    <- renderText({ if(identical(input$language, "br")) "Prova offline (HTML)" else "Offline exam (HTML)" })
+output$botoffline    <- renderText({ tr("botoffline") })
 output$botzip        <- renderText({ tr("botzip")    })
 output$tutorial      <- renderText({ tr("tutorial")     })
 output$qdissertexto  <- renderText({ tr("qdissertexto") })

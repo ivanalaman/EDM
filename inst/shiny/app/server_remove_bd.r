@@ -48,7 +48,7 @@ observeEvent(input$removerb, {
   if(length(notremoved) > 0){
    showModal(modalDialog(
      title = "",
-     if(input$language == "br") paste("Não foi possível remover:",paste(normalizePath(notremoved),collapse=", "),". Verifique se a pasta está aberta em outro programa ou bloqueada pelo OneDrive.") else paste("Could not remove:",paste(normalizePath(notremoved),collapse=", "),". Check whether the folder is open in another program or locked by OneDrive."),
+     tr("remove_fail", normalizePath(notremoved)),
      footer = tagList(
       actionButton('closeremovebd',"Ok!")
       ),

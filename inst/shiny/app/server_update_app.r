@@ -15,7 +15,7 @@ observeEvent(input$upp_app,{
   #Sem internet ou repositório indisponível
   showModal(modalDialog(
     title = "",
-    if(input$language == "br") "Não foi possível consultar a versão no GitHub. Verifique sua conexão com a internet." else "Could not check the version on GitHub. Check your internet connection.",
+    tr("update_noversion"),
     footer = tagList(
      modalButton("Ok!")
     )
@@ -58,7 +58,7 @@ observeEvent(input$ok, {
   if(inherits(res,"try-error")){
    showModal(modalDialog(
      title = "",
-     if(input$language == "br") paste0("A atualização falhou: ",attr(res,"condition")$message,". Seus bancos de questões em ",edm_dir," não foram alterados.") else paste0("The update failed: ",attr(res,"condition")$message,". Your question banks in ",edm_dir," were not changed."),
+     tr("update_fail", attr(res,"condition")$message, edm_dir),
      footer = modalButton("OK!"),
      size='m'))
   }else{

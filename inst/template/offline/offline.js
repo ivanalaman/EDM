@@ -8,61 +8,9 @@
   "use strict";
 
   var D = window.EDM_DATA;
-  var TXT = {
-    br: {
-      version: "Versão", name: "Nome completo", id: "Matrícula", points: "pt",
-      question: "Questão", choose_one: "Marque uma alternativa.", choose_many: "Marque todas as alternativas corretas.",
-      number_hint: "Use vírgula ou ponto para decimais.", essay: "Resposta discursiva (corrigida pelo professor).",
-      finish: "CONCLUIR", saved: "Respostas salvas neste computador.", nosave: "Atenção: este navegador não permite salvar as respostas. Não feche a prova antes de concluir.",
-      need_id: "Preencha o nome e a matrícula antes de concluir.",
-      confirm: "Depois de concluir, não será possível alterar as respostas. Confirmar?",
-      unanswered: " questão(ões) sem resposta.",
-      result: "Resultado", grade: "Nota", of: "de", manual_note: "Questões discursivas serão corrigidas pelo professor e não entram nesta nota.",
-      ok: "Certa", wrong: "Errada", partial: "Parcial", manual: "Discursiva", blank: "Em branco",
-      code_title: "Código de verificação", code_help: "Entregue este código ao professor (copiando o texto, mostrando o QR Code ou enviando o arquivo). A nota oficial é a recorrigida pelo professor.",
-      copy: "Copiar código", copied: "Código copiado!", download: "Baixar arquivo de resposta",
-      qr_too_long: "As respostas são longas demais para o QR Code. Use o código em texto ou o arquivo.",
-      concluded_at: "Prova concluída em",
-      start_title: "Antes de começar",
-      start_text: "Ao iniciar, a prova ocupa a tela inteira. Não saia da prova (minimizar, trocar de janela ou de aba, apertar Esc ou fechar o navegador) até clicar em CONCLUIR: cada saída é registrada, com o tempo que você ficou fora, e enviada ao professor junto com as suas respostas.",
-      start_btn: "Iniciar prova",
-      reopen_title: "A prova foi fechada e reaberta",
-      reopen_text: "Isso foi registrado como uma saída da prova. Suas respostas foram mantidas.",
-      continue_btn: "Continuar prova",
-      away_title: "Você saiu da prova",
-      away_text: "Esta saída foi registrada e será informada ao professor. Saídas registradas até agora: ",
-      back_btn: "Voltar à prova",
-      exits: "Saídas da prova registradas: ",
-      away_time: "tempo fora: "
-    },
-    en: {
-      version: "Version", name: "Full name", id: "Student ID", points: "pt",
-      question: "Question", choose_one: "Choose one alternative.", choose_many: "Choose all correct alternatives.",
-      number_hint: "Use comma or point for decimals.", essay: "Essay answer (graded by the teacher).",
-      finish: "FINISH", saved: "Answers saved on this computer.", nosave: "Warning: this browser cannot save your answers. Do not close the exam before finishing.",
-      need_id: "Fill in your name and student ID before finishing.",
-      confirm: "After finishing you will not be able to change your answers. Confirm?",
-      unanswered: " unanswered question(s).",
-      result: "Result", grade: "Grade", of: "of", manual_note: "Essay questions will be graded by the teacher and are not included in this grade.",
-      ok: "Correct", wrong: "Wrong", partial: "Partial", manual: "Essay", blank: "Blank",
-      code_title: "Verification code", code_help: "Give this code to your teacher (copy the text, show the QR Code or send the file). The official grade is the one recomputed by the teacher.",
-      copy: "Copy code", copied: "Code copied!", download: "Download answer file",
-      qr_too_long: "The answers are too long for a QR Code. Use the text code or the file.",
-      concluded_at: "Exam finished on",
-      start_title: "Before you start",
-      start_text: "When you start, the exam fills the whole screen. Do not leave the exam (minimize, switch window or tab, press Esc or close the browser) until you click FINISH: every exit is recorded, with the time you were away, and sent to the teacher with your answers.",
-      start_btn: "Start exam",
-      reopen_title: "The exam was closed and reopened",
-      reopen_text: "This was recorded as an exit from the exam. Your answers were kept.",
-      continue_btn: "Continue exam",
-      away_title: "You left the exam",
-      away_text: "This exit was recorded and will be reported to the teacher. Exits recorded so far: ",
-      back_btn: "Back to the exam",
-      exits: "Exits from the exam recorded: ",
-      away_time: "time away: "
-    }
-  };
-  var T = TXT[D.lang] || TXT.br;
+  /* Textos no idioma da prova: vêm de inst/lang/translation.csv (chaves js_*), gravados pelo EDM
+   * em EDM_DATA.txt. Chave sem texto aparece como a própria chave. */
+  var T = new Proxy(D.txt || {}, { get: function (o, k) { return (k in o) ? o[k] : k; } });
   var LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
   /* ---------------- gabarito (ofuscado no arquivo) ---------------- */
@@ -176,7 +124,7 @@
     (children || []).forEach(function (c) { if (c) e.appendChild(c); });
     return e;
   }
-  function fmt(x) { return (Math.round(x * 100) / 100).toLocaleString(D.lang === "br" ? "pt-BR" : "en-US"); }
+  function fmt(x) { return (Math.round(x * 100) / 100).toLocaleString(D.locale || "en"); }
   function setAnswer(i, value) { state.answers[i] = value; save(); showSaved(); }
   function setPart(i, j, value) {
     var a = state.answers[i] || []; a[j] = value; state.answers[i] = a; save(); showSaved();
@@ -288,7 +236,7 @@
     var res = el("div", { "class": "edm-card edm-result", id: "edm-result" }, [
       el("h2", { text: T.result }),
       el("div", { text: state.nome + " — " + T.id + " " + state.matricula }),
-      el("div", { "class": "edm-meta", text: T.concluded_at + " " + new Date(state.concludedAt).toLocaleString(D.lang === "br" ? "pt-BR" : "en-US") }),
+      el("div", { "class": "edm-meta", text: T.concluded_at + " " + new Date(state.concludedAt).toLocaleString(D.locale || "en") }),
       el("div", { "class": "edm-grade", id: "edm-grade", text: T.grade + ": " + fmt(r.grade) + " " + T.of + " 10" }),
       el("div", { "class": "edm-meta", id: "edm-exits", text: T.exits + state.log.n +
         (state.log.n > 0 ? " (" + T.away_time + duration(state.log.t) + ")" : "") }),

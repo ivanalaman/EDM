@@ -1,15 +1,12 @@
 #++++++++++++++ Funções comuns aos tipos de questão +++++++++++++++#
 
-# texto curto que não está no translation.bin
-trl <- function(br, en) if(identical(input$language, "br")) br else en
-
 or_default <- function(x, default) if(is.null(x)) default else x
 
 # Valor atual de um campo de texto, preservado quando a interface é redesenhada (botões "+"/lixeira, idioma).
 # Se o campo ainda tem o texto de exemplo (em qualquer idioma), usa o exemplo no idioma atual.
 keep <- function(id, key = NULL, default = ""){
  v <- isolate(input[[id]])
- examples <- if(is.null(key)) default else c(translation[[key]]$br, translation[[key]]$en)
+ examples <- if(is.null(key)) default else unlist(translation[key, ])
  if(is.null(v) || v %in% examples) { if(is.null(key)) default else tr(key) } else v
 }
 keepv <- function(id, default) or_default(isolate(input[[id]]), default)
@@ -54,10 +51,10 @@ alt_row <- function(id, value, answer){
 
 check_fig <- function(flag, path){
  if(identical(as.character(flag), "1") && !nzchar(trimws(or_default(path, ""))))
-  trl("Informe o caminho da figura.", "Enter the path of the figure.")
+  tr("quiz_fig")
 }
 check_filled <- function(x, what){
- if(any(!nzchar(trimws(x)))) trl(paste0("Preencha todas as ", what, "."), paste0("Fill in all ", what, "."))
+ if(any(!nzchar(trimws(x)))) tr("quiz_fill", tr(what))
 }
 
 # Habilita o botão de download só quando a questão é válida; mostra o motivo abaixo dele
@@ -148,7 +145,7 @@ captureqnum <- reactive({
 validated_download("download_qnum",
  reactive(c(check_fig(input$fignum, input$figureqnum),
   if(is.na(or_default(input$solutionqnum, NA)) || is.na(or_default(input$tolqnum, NA)))
-   trl("Informe a resposta e a tolerância.", "Enter the answer and the tolerance."))),
+   tr("quiz_num"))),
  captureqnum)
 
 #+++++++++ Questão do tipo única escolha +++++++++++++#
@@ -168,7 +165,7 @@ output$altunicaUI <- renderUI({
  lapply(seq_len(nunica), function(i){
   alt_row(paste0("alt_unica_", i),
    keep(paste0("alt_unica_", i), keys[i]),
-   checkboxInput(paste0("ans_unica_", i), trl("correta", "correct"), keepv(paste0("ans_unica_", i), i == 2)))
+   checkboxInput(paste0("ans_unica_", i), tr("quiz_correct"), keepv(paste0("ans_unica_", i), i == 2)))
  })
 })
 
@@ -184,9 +181,9 @@ capturequnica <- reactive({
 
 validated_download("download_qunica",
  reactive(c(check_fig(input$figuni, input$figurequnic),
-  check_filled(values("alt_unica_", nunica), trl("alternativas", "alternatives")),
+  check_filled(values("alt_unica_", nunica), "quiz_alternatives"),
   if(sum(checks("ans_unica_", nunica)) != 1)
-   trl("Marque exatamente uma alternativa correta.", "Mark exactly one correct alternative."))),
+   tr("quiz_one"))),
  capturequnica)
 
 #+++++++++ Questão do tipo múltipla escolha ++++++++++#
@@ -213,7 +210,7 @@ output$qmultipleUI <- renderUI({
  lapply(seq_len(countermesc$n), function(i){
   alt_row(paste0("alt_mult_", i),
    if(i <= 3) keep(paste0("alt_mult_", i), keys[i]) else keep(paste0("alt_mult_", i)),
-   checkboxInput(paste0("ans_mult_", i), trl("correta", "correct"), keepv(paste0("ans_mult_", i), i %in% 2:3)))
+   checkboxInput(paste0("ans_mult_", i), tr("quiz_correct"), keepv(paste0("ans_mult_", i), i %in% 2:3)))
  })
 })
 
@@ -228,7 +225,7 @@ captureqmesc <- reactive({
 
 validated_download("download_qmesc",
  reactive(c(check_fig(input$figmul, input$figureqmul),
-  check_filled(values("alt_mult_", countermesc$n), trl("alternativas", "alternatives")))),
+  check_filled(values("alt_mult_", countermesc$n), "quiz_alternatives"))),
  captureqmesc)
 
 #+++++++ Questão do tipo associativa +++++++++
@@ -292,11 +289,10 @@ validated_download("download_qass",
  reactive({
   ans <- nums("ans_ass_", counterqassalt$n)
   c(check_fig(input$figass, input$figureqass),
-   check_filled(values("condi", counterqasscondi$n), trl("condições", "conditions")),
-   check_filled(values("alt_ass_", counterqassalt$n), trl("alternativas", "alternatives")),
+   check_filled(values("condi", counterqasscondi$n), "quiz_conditions"),
+   check_filled(values("alt_ass_", counterqassalt$n), "quiz_alternatives"),
    if(any(is.na(ans)) || any(!ans %in% seq_len(counterqasscondi$n)))
-    trl(paste0("Cada resposta deve ser o número de uma condição (1 a ", counterqasscondi$n, ")."),
-     paste0("Each answer must be the number of a condition (1 to ", counterqasscondi$n, ").")))
+    tr("quiz_assoc", counterqasscondi$n))
  }),
  captureqassalt)
 
@@ -347,6 +343,6 @@ captureqmisto <- reactive({
 
 validated_download("download_qmist",
  reactive(c(check_fig(input$figmist, input$figureqmist),
-  check_filled(values("alt_mist_", counterqmist$n), trl("alternativas", "alternatives")),
-  check_filled(values("ans_mist_", counterqmist$n), trl("respostas", "answers")))),
+  check_filled(values("alt_mist_", counterqmist$n), "quiz_alternatives"),
+  check_filled(values("ans_mist_", counterqmist$n), "quiz_answers"))),
  captureqmisto)
